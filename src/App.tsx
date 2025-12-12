@@ -28,6 +28,7 @@ import Notifications from "./pages/admin/Notifications";
 import Moderation from "./pages/admin/Moderation";
 import Analytics from "./pages/admin/Analytics";
 import Settings from "./pages/admin/Settings";
+import AdminLogin from "./pages/admin/Login";
 
 const queryClient = new QueryClient();
 
@@ -49,7 +50,8 @@ const App = () => (
             <Route path="/profile" element={<Profile />} />
             
             {/* Admin routes */}
-            <Route path="/admin" element={<Dashboard />} />
+            <Route path="/admin" element={<AdminLogin />} />
+            <Route path="/admin/dashboard" element={<Dashboard />} />
             <Route path="/admin/programs" element={<Programs />} />
             <Route path="/admin/users" element={<Users />} />
             <Route path="/admin/sessions" element={<AdminSessions />} />

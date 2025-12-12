@@ -24,7 +24,7 @@ export function AdminLayout({ children, title, moduleId }: AdminLayoutProps) {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate('/auth');
+      navigate('/admin');
     }
   }, [user, authLoading, navigate]);
 
