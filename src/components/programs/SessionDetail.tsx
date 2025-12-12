@@ -270,12 +270,14 @@ export function SessionDetail({ sessionId, programId, onBack }: SessionDetailPro
           </div>
         )}
 
-        {/* Reflection Prompt */}
+        {/* Reflection */}
         {session.reflection_prompt && (
           <div className="space-y-3">
-            <h3 className="font-semibold text-foreground">Reflection Prompt</h3>
+            <h3 className="font-semibold text-foreground">Reflection</h3>
             <Card className="p-4 space-y-3">
-              <p className="text-sm text-muted-foreground">{session.reflection_prompt}</p>
+              <p className="text-sm text-muted-foreground">
+                Take a moment to reflect on what you learned and how you will apply it.
+              </p>
               <Textarea
                 placeholder="Write 2-3 lines about what you learned and how you'll apply it..."
                 value={reflection}
