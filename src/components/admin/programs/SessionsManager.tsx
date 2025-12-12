@@ -1,0 +1,484 @@
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { format } from 'date-fns';
+
+interface Session {
+  id: string;
+  program_id: string;
+  day_id: string | null;
+  title: string;
+  description: string | null;
+  session_date: string;
+  start_time: string;
+  end_time: string | null;
+  location: string | null;
+  facilitator_name: string | null;
+  facilitator_organization: string | null;
+  learning_outcomes: any;
+  reflection_prompt: string | null;
+  status: string | null;
+  allow_self_attendance: boolean | null;
+  is_published: boolean | null;
+}
+
+interface Day {
+  id: string;
+  day_number: number;
+  title: string;
+}
+
+interface SessionsManagerProps {
+  programId: string;
+}
+
+export function SessionsManager({ programId }: SessionsManagerProps) {
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [days, setDays] = useState<Day[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState<Session | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    day_id: '',
+    title: '',
+    description: '',
+    session_date: '',
+    start_time: '',
+    end_time: '',
+    location: '',
+    facilitator_name: '',
+    facilitator_organization: '',
+    learning_outcomes: '',
+    reflection_prompt: '',
+    status: 'upcoming',
+    allow_self_attendance: true,
+    is_published: true,
+  });
+  const { toast } = useToast();
+
+  const fetchData = async () => {
+    try {
+      const [sessionsResult, daysResult] = await Promise.all([
+        supabase
+          .from('sessions')
+          .select('*')
+          .eq('program_id', programId)
+          .order('session_date', { ascending: true })
+          .order('start_time', { ascending: true }),
+        supabase
+          .from('program_days')
+          .select('id, day_number, title')
+          .eq('program_id', programId)
+          .order('day_number', { ascending: true }),
+      ]);
+
+      if (sessionsResult.error) throw sessionsResult.error;
+      if (daysResult.error) throw daysResult.error;
+
+      setSessions(sessionsResult.data || []);
+      setDays(daysResult.data || []);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      toast({ title: 'Error', description: 'Failed to load sessions', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [programId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.title.trim() || !formData.session_date || !formData.start_time) {
+      toast({ title: 'Error', description: 'Title, date, and start time are required', variant: 'destructive' });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const outcomes = formData.learning_outcomes
+        .split('\n')
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+
+      const sessionData = {
+        program_id: programId,
+        day_id: formData.day_id || null,
+        title: formData.title.trim(),
+        description: formData.description.trim() || null,
+        session_date: formData.session_date,
+        start_time: formData.start_time,
+        end_time: formData.end_time || null,
+        location: formData.location.trim() || null,
+        facilitator_name: formData.facilitator_name.trim() || null,
+        facilitator_organization: formData.facilitator_organization.trim() || null,
+        learning_outcomes: outcomes.length > 0 ? outcomes : null,
+        reflection_prompt: formData.reflection_prompt.trim() || null,
+        status: formData.status,
+        allow_self_attendance: formData.allow_self_attendance,
+        is_published: formData.is_published,
+      };
+
+      if (editingSession) {
+        const { error } = await supabase
+          .from('sessions')
+          .update(sessionData)
+          .eq('id', editingSession.id);
+        if (error) throw error;
+        toast({ title: 'Success', description: 'Session updated successfully' });
+      } else {
+        const { error } = await supabase
+          .from('sessions')
+          .insert([sessionData]);
+        if (error) throw error;
+        toast({ title: 'Success', description: 'Session created successfully' });
+      }
+
+      setDialogOpen(false);
+      resetForm();
+      fetchData();
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEdit = (session: Session) => {
+    setEditingSession(session);
+    const outcomes = Array.isArray(session.learning_outcomes) 
+      ? session.learning_outcomes.join('\n') 
+      : '';
+    setFormData({
+      day_id: session.day_id || '',
+      title: session.title,
+      description: session.description || '',
+      session_date: session.session_date,
+      start_time: session.start_time,
+      end_time: session.end_time || '',
+      location: session.location || '',
+      facilitator_name: session.facilitator_name || '',
+      facilitator_organization: session.facilitator_organization || '',
+      learning_outcomes: outcomes,
+      reflection_prompt: session.reflection_prompt || '',
+      status: session.status || 'upcoming',
+      allow_self_attendance: session.allow_self_attendance ?? true,
+      is_published: session.is_published ?? true,
+    });
+    setDialogOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this session?')) return;
+
+    try {
+      const { error } = await supabase.from('sessions').delete().eq('id', id);
+      if (error) throw error;
+      toast({ title: 'Success', description: 'Session deleted successfully' });
+      fetchData();
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    }
+  };
+
+  const resetForm = () => {
+    setEditingSession(null);
+    setFormData({
+      day_id: '',
+      title: '',
+      description: '',
+      session_date: '',
+      start_time: '',
+      end_time: '',
+      location: '',
+      facilitator_name: '',
+      facilitator_organization: '',
+      learning_outcomes: '',
+      reflection_prompt: '',
+      status: 'upcoming',
+      allow_self_attendance: true,
+      is_published: true,
+    });
+  };
+
+  const getDayLabel = (dayId: string | null) => {
+    if (!dayId) return '-';
+    const day = days.find(d => d.id === dayId);
+    return day ? `Day ${day.day_number}` : '-';
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle>Sessions</CardTitle>
+        <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
+          <DialogTrigger asChild>
+            <Button onClick={resetForm}>
+              <Plus className="mr-2 h-4 w-4" /> Add Session
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{editingSession ? 'Edit Session' : 'Add Session'}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Session Title *</Label>
+                  <Input
+                    id="title"
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="e.g., Effective Communication 101"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="day_id">Assign to Day</Label>
+                  <Select value={formData.day_id} onValueChange={(v) => setFormData({ ...formData, day_id: v })}>
+                    <SelectTrigger id="day_id">
+                      <SelectValue placeholder="Select a day..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">No day assigned</SelectItem>
+                      {days.map((day) => (
+                        <SelectItem key={day.id} value={day.id}>
+                          Day {day.day_number} - {day.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="session_date">Date *</Label>
+                  <Input
+                    id="session_date"
+                    type="date"
+                    value={formData.session_date}
+                    onChange={(e) => setFormData({ ...formData, session_date: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="start_time">Start Time *</Label>
+                  <Input
+                    id="start_time"
+                    type="time"
+                    value={formData.start_time}
+                    onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="end_time">End Time</Label>
+                  <Input
+                    id="end_time"
+                    type="time"
+                    value={formData.end_time}
+                    onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="location">Location</Label>
+                <Input
+                  id="location"
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  placeholder="e.g., Hall A, Aror University"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="facilitator_name">Facilitator Name</Label>
+                  <Input
+                    id="facilitator_name"
+                    value={formData.facilitator_name}
+                    onChange={(e) => setFormData({ ...formData, facilitator_name: e.target.value })}
+                    placeholder="e.g., Mr. Ahmed Khan"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="facilitator_organization">Organization</Label>
+                  <Input
+                    id="facilitator_organization"
+                    value={formData.facilitator_organization}
+                    onChange={(e) => setFormData({ ...formData, facilitator_organization: e.target.value })}
+                    placeholder="e.g., UNODC"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={2}
+                  placeholder="Brief session description..."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="learning_outcomes">Learning Outcomes (one per line)</Label>
+                <Textarea
+                  id="learning_outcomes"
+                  value={formData.learning_outcomes}
+                  onChange={(e) => setFormData({ ...formData, learning_outcomes: e.target.value })}
+                  rows={4}
+                  placeholder="Master the fundamentals of clear communication&#10;Understand verbal and non-verbal techniques&#10;Learn active listening skills"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="reflection_prompt">Reflection Prompt</Label>
+                <Textarea
+                  id="reflection_prompt"
+                  value={formData.reflection_prompt}
+                  onChange={(e) => setFormData({ ...formData, reflection_prompt: e.target.value })}
+                  rows={2}
+                  placeholder="After the session, take a moment to reflect on what you learned..."
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+                    <SelectTrigger id="status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="upcoming">Upcoming</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-2 pt-8">
+                  <Switch
+                    id="allow_self_attendance"
+                    checked={formData.allow_self_attendance}
+                    onCheckedChange={(c) => setFormData({ ...formData, allow_self_attendance: c })}
+                  />
+                  <Label htmlFor="allow_self_attendance" className="text-sm">Self Attendance</Label>
+                </div>
+                <div className="flex items-center gap-2 pt-8">
+                  <Switch
+                    id="is_published"
+                    checked={formData.is_published}
+                    onCheckedChange={(c) => setFormData({ ...formData, is_published: c })}
+                  />
+                  <Label htmlFor="is_published" className="text-sm">Published</Label>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {editingSession ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : sessions.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            No sessions yet. Add sessions to build your program schedule.
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Session</TableHead>
+                <TableHead>Day</TableHead>
+                <TableHead>Date & Time</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Facilitator</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sessions.map((session) => (
+                <TableRow key={session.id}>
+                  <TableCell>
+                    <div>
+                      <p className="font-medium">{session.title}</p>
+                      {!session.is_published && (
+                        <Badge variant="outline" className="text-xs">Draft</Badge>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>{getDayLabel(session.day_id)}</TableCell>
+                  <TableCell>
+                    <div className="text-sm">
+                      {format(new Date(session.session_date), 'MMM d, yyyy')}
+                      <br />
+                      <span className="text-muted-foreground">
+                        {session.start_time?.slice(0, 5)}
+                        {session.end_time && ` - ${session.end_time.slice(0, 5)}`}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell>{session.location || '-'}</TableCell>
+                  <TableCell>
+                    <div className="text-sm">
+                      {session.facilitator_name || '-'}
+                      {session.facilitator_organization && (
+                        <p className="text-muted-foreground">{session.facilitator_organization}</p>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={session.status === 'completed' ? 'secondary' : 'outline'}>
+                      {session.status === 'completed' ? 'Completed' : 'Upcoming'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button variant="ghost" size="icon" onClick={() => handleEdit(session)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(session.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
