@@ -61,6 +61,7 @@ export function SessionsManager({ programId }: SessionsManagerProps) {
     facilitator_name: '',
     facilitator_organization: '',
     learning_outcomes: '',
+    reflection_enabled: false,
     reflection_prompt: '',
     status: 'upcoming',
     allow_self_attendance: true,
@@ -127,7 +128,7 @@ export function SessionsManager({ programId }: SessionsManagerProps) {
         facilitator_name: formData.facilitator_name.trim() || null,
         facilitator_organization: formData.facilitator_organization.trim() || null,
         learning_outcomes: outcomes.length > 0 ? outcomes : null,
-        reflection_prompt: formData.reflection_prompt.trim() || null,
+        reflection_prompt: formData.reflection_enabled && formData.reflection_prompt.trim() ? formData.reflection_prompt.trim() : null,
         status: formData.status,
         allow_self_attendance: formData.allow_self_attendance,
         is_published: formData.is_published,
@@ -174,6 +175,7 @@ export function SessionsManager({ programId }: SessionsManagerProps) {
       facilitator_name: session.facilitator_name || '',
       facilitator_organization: session.facilitator_organization || '',
       learning_outcomes: outcomes,
+      reflection_enabled: !!session.reflection_prompt,
       reflection_prompt: session.reflection_prompt || '',
       status: session.status || 'upcoming',
       allow_self_attendance: session.allow_self_attendance ?? true,
@@ -208,6 +210,7 @@ export function SessionsManager({ programId }: SessionsManagerProps) {
       facilitator_name: '',
       facilitator_organization: '',
       learning_outcomes: '',
+      reflection_enabled: false,
       reflection_prompt: '',
       status: 'upcoming',
       allow_self_attendance: true,
@@ -350,15 +353,27 @@ export function SessionsManager({ programId }: SessionsManagerProps) {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="reflection_prompt">Reflection Prompt</Label>
-                <Textarea
-                  id="reflection_prompt"
-                  value={formData.reflection_prompt}
-                  onChange={(e) => setFormData({ ...formData, reflection_prompt: e.target.value })}
-                  rows={2}
-                  placeholder="After the session, take a moment to reflect on what you learned..."
-                />
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="reflection_enabled"
+                    checked={formData.reflection_enabled}
+                    onCheckedChange={(c) => setFormData({ ...formData, reflection_enabled: c, reflection_prompt: c ? formData.reflection_prompt : '' })}
+                  />
+                  <Label htmlFor="reflection_enabled">Enable Reflections</Label>
+                </div>
+                {formData.reflection_enabled && (
+                  <div className="space-y-2">
+                    <Label htmlFor="reflection_prompt">Reflection Prompt</Label>
+                    <Textarea
+                      id="reflection_prompt"
+                      value={formData.reflection_prompt}
+                      onChange={(e) => setFormData({ ...formData, reflection_prompt: e.target.value })}
+                      rows={2}
+                      placeholder="After the session, take a moment to reflect on what you learned..."
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-3 gap-4">
