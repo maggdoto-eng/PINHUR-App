@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
   { to: '/', icon: Home, label: 'Home' },
-  { to: '/sessions', icon: Calendar, label: 'Sessions' },
+  { to: '/programs', icon: Calendar, label: 'Programs' },
   { to: '/opportunities', icon: Briefcase, label: 'Opportunities' },
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
   { to: '/challenges', icon: Trophy, label: 'Challenges' },
