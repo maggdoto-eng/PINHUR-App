@@ -13,6 +13,22 @@ import Challenges from "./pages/Challenges";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
+// Admin pages
+import Dashboard from "./pages/admin/Dashboard";
+import Programs from "./pages/admin/Programs";
+import Users from "./pages/admin/Users";
+import AdminSessions from "./pages/admin/Sessions";
+import Posts from "./pages/admin/Posts";
+import AdminProjects from "./pages/admin/Projects";
+import Events from "./pages/admin/Events";
+import AdminOpportunities from "./pages/admin/Opportunities";
+import AdminChallenges from "./pages/admin/Challenges";
+import Surveys from "./pages/admin/Surveys";
+import Notifications from "./pages/admin/Notifications";
+import Moderation from "./pages/admin/Moderation";
+import Analytics from "./pages/admin/Analytics";
+import Settings from "./pages/admin/Settings";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -23,6 +39,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            {/* Public routes */}
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/sessions" element={<Sessions />} />
@@ -30,7 +47,24 @@ const App = () => (
             <Route path="/projects" element={<Projects />} />
             <Route path="/challenges" element={<Challenges />} />
             <Route path="/profile" element={<Profile />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            
+            {/* Admin routes */}
+            <Route path="/admin" element={<Dashboard />} />
+            <Route path="/admin/programs" element={<Programs />} />
+            <Route path="/admin/users" element={<Users />} />
+            <Route path="/admin/sessions" element={<AdminSessions />} />
+            <Route path="/admin/posts" element={<Posts />} />
+            <Route path="/admin/projects" element={<AdminProjects />} />
+            <Route path="/admin/events" element={<Events />} />
+            <Route path="/admin/opportunities" element={<AdminOpportunities />} />
+            <Route path="/admin/challenges" element={<AdminChallenges />} />
+            <Route path="/admin/surveys" element={<Surveys />} />
+            <Route path="/admin/notifications" element={<Notifications />} />
+            <Route path="/admin/moderation" element={<Moderation />} />
+            <Route path="/admin/analytics" element={<Analytics />} />
+            <Route path="/admin/settings" element={<Settings />} />
+            
+            {/* Catch-all */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
