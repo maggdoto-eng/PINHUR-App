@@ -1,12 +1,16 @@
 import { AppLayout } from '@/components/layout/AppLayout';
 import { SessionCard } from '@/components/sessions/SessionCard';
-import { mockSessions } from '@/data/mockData';
+import { useSessions } from '@/hooks/useSupabaseData';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Card } from '@/components/ui/card';
 import { Calendar, Video, PlayCircle } from 'lucide-react';
 
 export default function Sessions() {
-  const upcomingSessions = mockSessions.filter(s => s.status === 'upcoming' || s.status === 'live');
-  const pastSessions = mockSessions.filter(s => s.status === 'past');
+  const { sessions, loading } = useSessions();
+  
+  const upcomingSessions = sessions.filter(s => s.status === 'upcoming' || s.status === 'live');
+  const pastSessions = sessions.filter(s => s.status === 'completed' && s.recording_url);
 
   return (
     <AppLayout>
@@ -35,29 +39,37 @@ export default function Sessions() {
           </TabsList>
 
           <TabsContent value="upcoming" className="space-y-4">
-            {upcomingSessions.length > 0 ? (
+            {loading ? (
+              Array.from({ length: 2 }).map((_, i) => (
+                <Skeleton key={i} className="h-40 w-full" />
+              ))
+            ) : upcomingSessions.length > 0 ? (
               upcomingSessions.map((session) => (
                 <SessionCard key={session.id} session={session} />
               ))
             ) : (
-              <div className="text-center py-12">
+              <Card className="p-12 text-center">
                 <Video className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
                 <p className="text-muted-foreground">No upcoming sessions</p>
                 <p className="text-sm text-muted-foreground/70">Check back soon!</p>
-              </div>
+              </Card>
             )}
           </TabsContent>
 
           <TabsContent value="recordings" className="space-y-4">
-            {pastSessions.length > 0 ? (
+            {loading ? (
+              Array.from({ length: 2 }).map((_, i) => (
+                <Skeleton key={i} className="h-40 w-full" />
+              ))
+            ) : pastSessions.length > 0 ? (
               pastSessions.map((session) => (
                 <SessionCard key={session.id} session={session} />
               ))
             ) : (
-              <div className="text-center py-12">
+              <Card className="p-12 text-center">
                 <PlayCircle className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
                 <p className="text-muted-foreground">No recordings yet</p>
-              </div>
+              </Card>
             )}
           </TabsContent>
         </Tabs>

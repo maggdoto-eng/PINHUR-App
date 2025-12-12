@@ -1,4 +1,4 @@
-import { Post } from '@/types';
+import type { Tables } from '@/integrations/supabase/types';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 
 interface PostCardProps {
-  post: Post;
+  post: Tables<'posts'>;
 }
 
 const typeConfig = {
@@ -21,15 +21,17 @@ const typeConfig = {
 };
 
 export function PostCard({ post }: PostCardProps) {
-  const config = typeConfig[post.type];
+  const config = typeConfig[post.post_type] || typeConfig.announcement;
   const TypeIcon = config.icon;
+  const authorName = 'Community';
+  const tags = post.tags || [];
 
   return (
     <Card className="overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-shadow">
-      {post.mediaUrl && post.type === 'story' && (
+      {post.media_url && post.post_type === 'story' && (
         <div className="relative h-48 overflow-hidden">
           <img 
-            src={post.mediaUrl} 
+            src={post.media_url} 
             alt={post.title}
             className="w-full h-full object-cover"
           />
@@ -41,15 +43,14 @@ export function PostCard({ post }: PostCardProps) {
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10 border-2 border-primary/20">
-              <AvatarImage src={post.authorAvatar} alt={post.authorName} />
               <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-                {post.authorName.slice(0, 2).toUpperCase()}
+                {authorName.slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <div>
-              <p className="font-semibold text-sm text-foreground">{post.authorName}</p>
+              <p className="font-semibold text-sm text-foreground">{authorName}</p>
               <p className="text-xs text-muted-foreground">
-                {formatDistanceToNow(post.createdAt, { addSuffix: true })}
+                {post.created_at ? formatDistanceToNow(new Date(post.created_at), { addSuffix: true }) : ''}
               </p>
             </div>
           </div>
@@ -57,7 +58,7 @@ export function PostCard({ post }: PostCardProps) {
             variant={config.variant}
             className={cn(
               "gap-1 text-xs",
-              post.type === 'challenge' && "bg-primary text-primary-foreground"
+              post.post_type === 'challenge' && "bg-primary text-primary-foreground"
             )}
           >
             <TypeIcon className="h-3 w-3" />
@@ -70,9 +71,9 @@ export function PostCard({ post }: PostCardProps) {
         <h3 className="font-semibold text-foreground mb-2 line-clamp-2">{post.title}</h3>
         <p className="text-sm text-muted-foreground line-clamp-3 mb-4">{post.content}</p>
         
-        {post.tags.length > 0 && (
+        {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-4">
-            {post.tags.map((tag) => (
+            {tags.map((tag) => (
               <Badge key={tag} variant="outline" className="text-xs bg-accent/50">
                 #{tag}
               </Badge>
@@ -84,7 +85,7 @@ export function PostCard({ post }: PostCardProps) {
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-primary">
               <Heart className="h-4 w-4" />
-              <span className="text-xs">{post.likes}</span>
+              <span className="text-xs">{post.likes_count || 0}</span>
             </Button>
             <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
               <Bookmark className="h-4 w-4" />
