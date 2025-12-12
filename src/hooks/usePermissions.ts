@@ -46,14 +46,20 @@ export function usePermissions(): Permissions {
 
     const fetchPermissions = async () => {
       try {
-        // Fetch user role
-        const { data: roleData } = await supabase
+        // Fetch all user roles (user may have multiple)
+        const { data: rolesData } = await supabase
           .from('user_roles')
           .select('role')
-          .eq('user_id', user.id)
-          .single();
+          .eq('user_id', user.id);
 
-        const userRole = (roleData?.role as AppRole) || 'participant';
+        // Determine highest role: admin > organizer > participant
+        const roles = rolesData?.map(r => r.role as AppRole) || [];
+        let userRole: AppRole = 'participant';
+        if (roles.includes('admin')) {
+          userRole = 'admin';
+        } else if (roles.includes('organizer')) {
+          userRole = 'organizer';
+        }
         setRole(userRole);
 
         // If organizer, fetch module permissions
