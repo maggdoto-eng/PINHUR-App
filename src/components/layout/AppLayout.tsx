@@ -3,15 +3,16 @@ import { BottomNav } from './BottomNav';
 
 interface AppLayoutProps {
   children: ReactNode;
+  hideBottomNav?: boolean;
 }
 
-export function AppLayout({ children }: AppLayoutProps) {
+export function AppLayout({ children, hideBottomNav = false }: AppLayoutProps) {
   return (
     <div className="min-h-screen bg-background">
-      <main className="pb-20">
+      <main className={hideBottomNav ? '' : 'pb-20'}>
         {children}
       </main>
-      <BottomNav />
+      {!hideBottomNav && <BottomNav />}
     </div>
   );
 }

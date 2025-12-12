@@ -881,6 +881,44 @@ export type Database = {
           },
         ]
       }
+      program_days: {
+        Row: {
+          created_at: string | null
+          date: string | null
+          day_number: number
+          description: string | null
+          id: string
+          program_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string | null
+          date?: string | null
+          day_number: number
+          description?: string | null
+          id?: string
+          program_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string | null
+          date?: string | null
+          day_number?: number
+          description?: string | null
+          id?: string
+          program_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_days_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       program_organizers: {
         Row: {
           created_at: string | null
@@ -910,12 +948,51 @@ export type Database = {
           },
         ]
       }
+      program_speakers: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string | null
+          id: string
+          name: string
+          organization: string | null
+          program_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          id?: string
+          name: string
+          organization?: string | null
+          program_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          id?: string
+          name?: string
+          organization?: string | null
+          program_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_speakers_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       programs: {
         Row: {
           categories_enabled: string[] | null
           created_at: string | null
           created_by: string | null
           description: string | null
+          display_title: string | null
           districts: string[] | null
           end_date: string | null
           id: string
@@ -923,16 +1000,21 @@ export type Database = {
           join_code: string | null
           location: string | null
           name: string
+          number_of_days: number | null
           partners: string[] | null
           qr_code_url: string | null
           start_date: string | null
+          status: string | null
+          target_participants: number | null
           updated_at: string | null
+          visibility: string | null
         }
         Insert: {
           categories_enabled?: string[] | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
+          display_title?: string | null
           districts?: string[] | null
           end_date?: string | null
           id?: string
@@ -940,16 +1022,21 @@ export type Database = {
           join_code?: string | null
           location?: string | null
           name: string
+          number_of_days?: number | null
           partners?: string[] | null
           qr_code_url?: string | null
           start_date?: string | null
+          status?: string | null
+          target_participants?: number | null
           updated_at?: string | null
+          visibility?: string | null
         }
         Update: {
           categories_enabled?: string[] | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
+          display_title?: string | null
           districts?: string[] | null
           end_date?: string | null
           id?: string
@@ -957,10 +1044,14 @@ export type Database = {
           join_code?: string | null
           location?: string | null
           name?: string
+          number_of_days?: number | null
           partners?: string[] | null
           qr_code_url?: string | null
           start_date?: string | null
+          status?: string | null
+          target_participants?: number | null
           updated_at?: string | null
+          visibility?: string | null
         }
         Relationships: []
       }
@@ -1129,6 +1220,73 @@ export type Database = {
         }
         Relationships: []
       }
+      session_attendance: {
+        Row: {
+          id: string
+          marked_at: string | null
+          marked_by: string | null
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          marked_at?: string | null
+          marked_by?: string | null
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          marked_at?: string | null
+          marked_by?: string | null
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_attendance_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_reflections: {
+        Row: {
+          created_at: string | null
+          id: string
+          reflection_text: string
+          session_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          reflection_text: string
+          session_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          reflection_text?: string
+          session_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_reflections_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_resources: {
         Row: {
           created_at: string | null
@@ -1164,22 +1322,63 @@ export type Database = {
           },
         ]
       }
-      sessions: {
+      session_speakers: {
         Row: {
           created_at: string | null
+          id: string
+          session_id: string
+          speaker_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          session_id: string
+          speaker_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          session_id?: string
+          speaker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_speakers_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_speakers_speaker_id_fkey"
+            columns: ["speaker_id"]
+            isOneToOne: false
+            referencedRelation: "program_speakers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sessions: {
+        Row: {
+          allow_self_attendance: boolean | null
+          created_at: string | null
           created_by: string | null
+          day_id: string | null
           description: string | null
           duration_minutes: number | null
           end_time: string | null
           facilitator_avatar: string | null
           facilitator_bio: string | null
           facilitator_name: string | null
+          facilitator_organization: string | null
           id: string
           is_published: boolean | null
           join_link: string | null
+          learning_outcomes: Json | null
           location: string | null
           program_id: string | null
           recording_url: string | null
+          reflection_prompt: string | null
           session_date: string
           start_time: string
           status: string | null
@@ -1188,20 +1387,25 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          allow_self_attendance?: boolean | null
           created_at?: string | null
           created_by?: string | null
+          day_id?: string | null
           description?: string | null
           duration_minutes?: number | null
           end_time?: string | null
           facilitator_avatar?: string | null
           facilitator_bio?: string | null
           facilitator_name?: string | null
+          facilitator_organization?: string | null
           id?: string
           is_published?: boolean | null
           join_link?: string | null
+          learning_outcomes?: Json | null
           location?: string | null
           program_id?: string | null
           recording_url?: string | null
+          reflection_prompt?: string | null
           session_date: string
           start_time: string
           status?: string | null
@@ -1210,20 +1414,25 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          allow_self_attendance?: boolean | null
           created_at?: string | null
           created_by?: string | null
+          day_id?: string | null
           description?: string | null
           duration_minutes?: number | null
           end_time?: string | null
           facilitator_avatar?: string | null
           facilitator_bio?: string | null
           facilitator_name?: string | null
+          facilitator_organization?: string | null
           id?: string
           is_published?: boolean | null
           join_link?: string | null
+          learning_outcomes?: Json | null
           location?: string | null
           program_id?: string | null
           recording_url?: string | null
+          reflection_prompt?: string | null
           session_date?: string
           start_time?: string
           status?: string | null
@@ -1232,6 +1441,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "sessions_day_id_fkey"
+            columns: ["day_id"]
+            isOneToOne: false
+            referencedRelation: "program_days"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sessions_program_id_fkey"
             columns: ["program_id"]

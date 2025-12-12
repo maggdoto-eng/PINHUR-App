@@ -6,7 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
-import Sessions from "./pages/Sessions";
+import Programs from "./pages/Programs";
 import Opportunities from "./pages/Opportunities";
 import Projects from "./pages/Projects";
 import Challenges from "./pages/Challenges";
@@ -15,7 +15,7 @@ import NotFound from "./pages/NotFound";
 
 // Admin pages
 import Dashboard from "./pages/admin/Dashboard";
-import Programs from "./pages/admin/Programs";
+import AdminPrograms from "./pages/admin/Programs";
 import Users from "./pages/admin/Users";
 import AdminSessions from "./pages/admin/Sessions";
 import Posts from "./pages/admin/Posts";
@@ -43,7 +43,7 @@ const App = () => (
             {/* Public routes */}
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/sessions" element={<Sessions />} />
+            <Route path="/programs" element={<Programs />} />
             <Route path="/opportunities" element={<Opportunities />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/challenges" element={<Challenges />} />
@@ -52,7 +52,7 @@ const App = () => (
             {/* Admin routes */}
             <Route path="/admin" element={<AdminLogin />} />
             <Route path="/admin/dashboard" element={<Dashboard />} />
-            <Route path="/admin/programs" element={<Programs />} />
+            <Route path="/admin/programs" element={<AdminPrograms />} />
             <Route path="/admin/users" element={<Users />} />
             <Route path="/admin/sessions" element={<AdminSessions />} />
             <Route path="/admin/posts" element={<Posts />} />
