@@ -14,16 +14,105 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          city: string | null
+          created_at: string | null
+          date_of_birth: string | null
+          email: string
+          first_name: string
+          gender: Database["public"]["Enums"]["gender_type"] | null
+          id: string
+          interests: Database["public"]["Enums"]["interest_type"][] | null
+          last_name: string
+          phone_number: string | null
+          points: number | null
+          university_college: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          city?: string | null
+          created_at?: string | null
+          date_of_birth?: string | null
+          email: string
+          first_name: string
+          gender?: Database["public"]["Enums"]["gender_type"] | null
+          id: string
+          interests?: Database["public"]["Enums"]["interest_type"][] | null
+          last_name: string
+          phone_number?: string | null
+          points?: number | null
+          university_college?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          city?: string | null
+          created_at?: string | null
+          date_of_birth?: string | null
+          email?: string
+          first_name?: string
+          gender?: Database["public"]["Enums"]["gender_type"] | null
+          id?: string
+          interests?: Database["public"]["Enums"]["interest_type"][] | null
+          last_name?: string
+          phone_number?: string | null
+          points?: number | null
+          university_college?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "organizer" | "participant"
+      gender_type: "male" | "female" | "other" | "prefer_not_to_say"
+      interest_type:
+        | "leadership"
+        | "skills_jobs"
+        | "community_service"
+        | "climate"
+        | "entrepreneurship"
+        | "arts_culture"
+        | "human_rights"
+        | "sports"
+        | "health"
+        | "technology"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +239,21 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "organizer", "participant"],
+      gender_type: ["male", "female", "other", "prefer_not_to_say"],
+      interest_type: [
+        "leadership",
+        "skills_jobs",
+        "community_service",
+        "climate",
+        "entrepreneurship",
+        "arts_culture",
+        "human_rights",
+        "sports",
+        "health",
+        "technology",
+      ],
+    },
   },
 } as const
