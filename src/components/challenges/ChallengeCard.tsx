@@ -1,14 +1,14 @@
-import { Challenge } from '@/types';
+import type { Tables } from '@/integrations/supabase/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Calendar, Users, Trophy, Heart, Crown, Leaf, Palette, Zap } from 'lucide-react';
-import { format, differenceInDays } from 'date-fns';
+import { differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 
 interface ChallengeCardProps {
-  challenge: Challenge;
+  challenge: Tables<'challenges'>;
 }
 
 const categoryConfig = {
@@ -20,10 +20,11 @@ const categoryConfig = {
 };
 
 export function ChallengeCard({ challenge }: ChallengeCardProps) {
-  const config = categoryConfig[challenge.category];
+  const config = categoryConfig[challenge.category] || categoryConfig.community;
   const CategoryIcon = config.icon;
-  const daysLeft = differenceInDays(challenge.deadline, new Date());
-  const progress = Math.min((challenge.participantsCount / 150) * 100, 100);
+  const daysLeft = challenge.deadline ? differenceInDays(new Date(challenge.deadline), new Date()) : 0;
+  const participantsCount = 0; // This would come from a count query
+  const progress = Math.min((participantsCount / 150) * 100, 100);
 
   return (
     <Card className="overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-all relative">
@@ -37,7 +38,7 @@ export function ChallengeCard({ challenge }: ChallengeCardProps) {
           <div className="flex items-center gap-2">
             <Badge variant="default" className="text-xs bg-primary text-primary-foreground gap-1">
               <Zap className="h-3 w-3" />
-              {challenge.points} pts
+              {challenge.points || 0} pts
             </Badge>
           </div>
         </div>
@@ -48,31 +49,26 @@ export function ChallengeCard({ challenge }: ChallengeCardProps) {
         <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4">
           <span className="flex items-center gap-1">
             <Users className="h-3.5 w-3.5" />
-            {challenge.participantsCount} joined
+            {participantsCount} joined
           </span>
-          <span className={cn(
-            "flex items-center gap-1",
-            daysLeft <= 3 && "text-destructive font-medium"
-          )}>
-            <Calendar className="h-3.5 w-3.5" />
-            {daysLeft > 0 ? `${daysLeft} days left` : 'Ends today!'}
-          </span>
+          {challenge.deadline && (
+            <span className={cn(
+              "flex items-center gap-1",
+              daysLeft <= 3 && daysLeft > 0 && "text-destructive font-medium"
+            )}>
+              <Calendar className="h-3.5 w-3.5" />
+              {daysLeft > 0 ? `${daysLeft} days left` : daysLeft === 0 ? 'Ends today!' : 'Ended'}
+            </span>
+          )}
         </div>
 
         <div className="mb-4">
           <div className="flex items-center justify-between text-xs mb-1.5">
             <span className="text-muted-foreground">Community Progress</span>
-            <span className="font-medium text-foreground">{challenge.participantsCount}/150</span>
+            <span className="font-medium text-foreground">{participantsCount}/150</span>
           </div>
           <Progress value={progress} className="h-2" />
         </div>
-
-        {challenge.badgeId && (
-          <div className="flex items-center gap-2 p-2 bg-accent/50 rounded-lg mb-4">
-            <Trophy className="h-4 w-4 text-chart-4" />
-            <span className="text-xs font-medium text-foreground">Earn a badge upon completion!</span>
-          </div>
-        )}
 
         <Button className="w-full gap-2" size="sm">
           <Trophy className="h-4 w-4" />

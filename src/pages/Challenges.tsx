@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ChallengeCard } from '@/components/challenges/ChallengeCard';
-import { mockChallenges, mockUser, mockBadges } from '@/data/mockData';
+import { useChallenges, useUserProfile, useBadges } from '@/hooks/useSupabaseData';
+import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Trophy, Flame, Target, Award, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -19,13 +21,17 @@ const categories = [
 
 export default function Challenges() {
   const [activeCategory, setActiveCategory] = useState('all');
+  const { challenges, loading: challengesLoading } = useChallenges();
+  const { profile, badges: userBadges, loading: profileLoading } = useUserProfile();
+  const { badges: allBadges } = useBadges();
 
   const filteredChallenges = activeCategory === 'all'
-    ? mockChallenges
-    : mockChallenges.filter(c => c.category === activeCategory);
+    ? challenges
+    : challenges.filter(c => c.category === activeCategory);
 
   const weeklyProgress = 3;
   const weeklyGoal = 5;
+  const points = profile?.points || 0;
 
   return (
     <AppLayout>
@@ -51,7 +57,7 @@ export default function Challenges() {
               </div>
               <Badge variant="outline" className="gap-1 text-chart-4 border-chart-4/30">
                 <Zap className="h-3 w-3" />
-                {mockUser.points} pts
+                {points} pts
               </Badge>
             </div>
             
@@ -77,21 +83,25 @@ export default function Challenges() {
                 <Award className="h-4 w-4 text-chart-4" />
                 Your Badges
               </span>
-              <span className="text-xs text-muted-foreground">{mockUser.badges.length}/{mockBadges.length}</span>
+              <span className="text-xs text-muted-foreground">{userBadges.length}/{allBadges.length}</span>
             </div>
             <div className="flex gap-3 overflow-x-auto pb-1">
-              {mockUser.badges.map((badge) => (
-                <div key={badge.id} className="flex flex-col items-center min-w-[60px]">
-                  <div className="h-12 w-12 rounded-full bg-accent flex items-center justify-center text-xl mb-1">
-                    {badge.icon}
+              {userBadges.length > 0 ? (
+                userBadges.map((badge) => (
+                  <div key={badge.id} className="flex flex-col items-center min-w-[60px]">
+                    <div className="h-12 w-12 rounded-full bg-accent flex items-center justify-center text-xl mb-1">
+                      {badge.icon || '🏆'}
+                    </div>
+                    <span className="text-xs text-center text-muted-foreground line-clamp-1">{badge.name}</span>
                   </div>
-                  <span className="text-xs text-center text-muted-foreground line-clamp-1">{badge.name}</span>
-                </div>
-              ))}
-              {mockBadges.filter(b => !mockUser.badges.find(ub => ub.id === b.id)).slice(0, 2).map((badge) => (
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">Complete challenges to earn badges!</p>
+              )}
+              {allBadges.filter(b => !userBadges.find(ub => ub.id === b.id)).slice(0, 2).map((badge) => (
                 <div key={badge.id} className="flex flex-col items-center min-w-[60px] opacity-40">
                   <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center text-xl mb-1 grayscale">
-                    {badge.icon}
+                    {badge.icon || '🏆'}
                   </div>
                   <span className="text-xs text-center text-muted-foreground line-clamp-1">{badge.name}</span>
                 </div>
@@ -127,9 +137,21 @@ export default function Challenges() {
             Active Challenges
           </h2>
           <div className="space-y-4">
-            {filteredChallenges.map((challenge) => (
-              <ChallengeCard key={challenge.id} challenge={challenge} />
-            ))}
+            {challengesLoading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-56 w-full" />
+              ))
+            ) : filteredChallenges.length > 0 ? (
+              filteredChallenges.map((challenge) => (
+                <ChallengeCard key={challenge.id} challenge={challenge} />
+              ))
+            ) : (
+              <Card className="p-8 text-center">
+                <Target className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
+                <p className="text-muted-foreground">No challenges found</p>
+                <p className="text-sm text-muted-foreground/70">Try a different category</p>
+              </Card>
+            )}
           </div>
         </div>
       </div>

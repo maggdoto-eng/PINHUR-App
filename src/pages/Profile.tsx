@@ -1,10 +1,12 @@
 import { AppLayout } from '@/components/layout/AppLayout';
-import { mockUser, mockBadges } from '@/data/mockData';
+import { useUserProfile, useBadges } from '@/hooks/useSupabaseData';
+import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import { 
   User, 
   Settings, 
@@ -25,18 +27,36 @@ import {
 import { format } from 'date-fns';
 
 export default function Profile() {
-  const currentLevel = 3;
-  const pointsToNextLevel = 120;
-  const currentLevelProgress = ((mockUser.points % 100) / 100) * 100;
+  const { user, signOut } = useAuth();
+  const { profile, badges: userBadges, loading } = useUserProfile();
+  const { badges: allBadges } = useBadges();
+
+  const points = profile?.points || 0;
+  const currentLevel = Math.floor(points / 100) + 1;
+  const pointsToNextLevel = 100 - (points % 100);
+  const currentLevelProgress = (points % 100);
+  const displayName = profile ? `${profile.first_name} ${profile.last_name}` : 'User';
 
   const menuItems = [
     { icon: BookOpen, label: 'My Progress', badge: null },
-    { icon: Target, label: 'Completed Challenges', badge: '12' },
-    { icon: Bell, label: 'Notifications', badge: '3' },
+    { icon: Target, label: 'Completed Challenges', badge: '0' },
+    { icon: Bell, label: 'Notifications', badge: null },
     { icon: Settings, label: 'Settings', badge: null },
     { icon: HelpCircle, label: 'Help & Support', badge: null },
     { icon: Shield, label: 'Privacy & Security', badge: null },
   ];
+
+  if (loading) {
+    return (
+      <AppLayout>
+        <div className="p-4 space-y-4">
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
@@ -51,16 +71,16 @@ export default function Profile() {
 
         <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20 border-4 border-primary-foreground/30">
-            <AvatarImage src={mockUser.avatar} alt={mockUser.name} />
+            <AvatarImage src={profile?.avatar_url || ''} alt={displayName} />
             <AvatarFallback className="bg-primary-foreground/20 text-primary-foreground text-xl font-bold">
-              {mockUser.name.slice(0, 2).toUpperCase()}
+              {displayName.slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
           <div>
-            <h2 className="text-xl font-bold text-primary-foreground">{mockUser.name}</h2>
+            <h2 className="text-xl font-bold text-primary-foreground">{displayName}</h2>
             <p className="text-primary-foreground/80 text-sm flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5" />
-              {mockUser.district}
+              {profile?.city || 'Location not set'}
             </p>
             <div className="flex items-center gap-2 mt-2">
               <Badge className="bg-primary-foreground/20 text-primary-foreground border-0">
@@ -68,7 +88,7 @@ export default function Profile() {
                 Level {currentLevel}
               </Badge>
               <Badge variant="outline" className="border-primary-foreground/30 text-primary-foreground">
-                {mockUser.role}
+                Participant
               </Badge>
             </div>
           </div>
@@ -83,21 +103,21 @@ export default function Profile() {
               <div className="text-center">
                 <div className="flex items-center justify-center gap-1 text-2xl font-bold text-foreground">
                   <Zap className="h-5 w-5 text-chart-4" />
-                  {mockUser.points}
+                  {points}
                 </div>
                 <p className="text-xs text-muted-foreground">Points</p>
               </div>
               <div className="text-center border-x border-border">
                 <div className="flex items-center justify-center gap-1 text-2xl font-bold text-foreground">
                   <Trophy className="h-5 w-5 text-primary" />
-                  {mockUser.badges.length}
+                  {userBadges.length}
                 </div>
                 <p className="text-xs text-muted-foreground">Badges</p>
               </div>
               <div className="text-center">
                 <div className="flex items-center justify-center gap-1 text-2xl font-bold text-foreground">
                   <Target className="h-5 w-5 text-chart-1" />
-                  12
+                  0
                 </div>
                 <p className="text-xs text-muted-foreground">Challenges</p>
               </div>
@@ -128,18 +148,24 @@ export default function Profile() {
             </div>
             
             <div className="grid grid-cols-4 gap-3">
-              {mockUser.badges.map((badge) => (
-                <div key={badge.id} className="flex flex-col items-center">
-                  <div className="h-14 w-14 rounded-full bg-accent flex items-center justify-center text-2xl mb-1 shadow-sm">
-                    {badge.icon}
+              {userBadges.length > 0 ? (
+                userBadges.map((badge) => (
+                  <div key={badge.id} className="flex flex-col items-center">
+                    <div className="h-14 w-14 rounded-full bg-accent flex items-center justify-center text-2xl mb-1 shadow-sm">
+                      {badge.icon || '🏆'}
+                    </div>
+                    <span className="text-xs text-center text-foreground font-medium line-clamp-1">{badge.name}</span>
                   </div>
-                  <span className="text-xs text-center text-foreground font-medium line-clamp-1">{badge.name}</span>
-                </div>
-              ))}
-              {mockBadges.filter(b => !mockUser.badges.find(ub => ub.id === b.id)).slice(0, 2).map((badge) => (
+                ))
+              ) : (
+                <p className="col-span-4 text-sm text-muted-foreground text-center py-4">
+                  Complete challenges to earn badges!
+                </p>
+              )}
+              {allBadges.filter(b => !userBadges.find(ub => ub.id === b.id)).slice(0, 4 - userBadges.length).map((badge) => (
                 <div key={badge.id} className="flex flex-col items-center opacity-40">
                   <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center text-2xl mb-1 grayscale">
-                    {badge.icon}
+                    {badge.icon || '🏆'}
                   </div>
                   <span className="text-xs text-center text-muted-foreground line-clamp-1">{badge.name}</span>
                 </div>
@@ -157,7 +183,7 @@ export default function Profile() {
                 Member since
               </span>
               <span className="text-sm font-medium text-foreground">
-                {format(mockUser.joinedAt, 'MMM d, yyyy')}
+                {profile?.created_at ? format(new Date(profile.created_at), 'MMM d, yyyy') : 'N/A'}
               </span>
             </div>
             <div className="flex items-center justify-between py-2 border-t border-border">
@@ -165,7 +191,7 @@ export default function Profile() {
                 <User className="h-4 w-4" />
                 Email
               </span>
-              <span className="text-sm font-medium text-foreground">{mockUser.email}</span>
+              <span className="text-sm font-medium text-foreground">{profile?.email || user?.email}</span>
             </div>
           </CardContent>
         </Card>
@@ -198,7 +224,11 @@ export default function Profile() {
         </Card>
 
         {/* Logout Button */}
-        <Button variant="outline" className="w-full gap-2 text-destructive border-destructive/30 hover:bg-destructive/10">
+        <Button 
+          variant="outline" 
+          className="w-full gap-2 text-destructive border-destructive/30 hover:bg-destructive/10"
+          onClick={() => signOut()}
+        >
           <LogOut className="h-4 w-4" />
           Sign Out
         </Button>

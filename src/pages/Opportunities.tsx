@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
-import { mockOpportunities } from '@/data/mockData';
-import { Badge } from '@/components/ui/badge';
+import { useOpportunities } from '@/hooks/useSupabaseData';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Card } from '@/components/ui/card';
 import { Briefcase, Filter, GraduationCap, Heart, Gift, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -17,13 +18,14 @@ const categories = [
 
 export default function Opportunities() {
   const [activeCategory, setActiveCategory] = useState('all');
+  const { opportunities, loading } = useOpportunities();
 
   const filteredOpportunities = activeCategory === 'all' 
-    ? mockOpportunities 
-    : mockOpportunities.filter(o => o.category === activeCategory);
+    ? opportunities 
+    : opportunities.filter(o => o.category === activeCategory);
 
-  const featuredOpportunities = filteredOpportunities.filter(o => o.isFeatured);
-  const regularOpportunities = filteredOpportunities.filter(o => !o.isFeatured);
+  const featuredOpportunities = filteredOpportunities.filter(o => o.is_featured);
+  const regularOpportunities = filteredOpportunities.filter(o => !o.is_featured);
 
   return (
     <AppLayout>
@@ -60,39 +62,49 @@ export default function Opportunities() {
       </header>
 
       <div className="px-4 py-4 space-y-6">
-        {/* Featured Section */}
-        {featuredOpportunities.length > 0 && (
-          <div>
-            <h2 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
-              <Star className="h-4 w-4 text-chart-4" />
-              Featured
-            </h2>
-            <div className="space-y-4">
-              {featuredOpportunities.map((opportunity) => (
-                <OpportunityCard key={opportunity.id} opportunity={opportunity} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* All Opportunities */}
-        <div>
-          {featuredOpportunities.length > 0 && (
-            <h2 className="text-lg font-semibold text-foreground mb-3">All Opportunities</h2>
-          )}
+        {loading ? (
           <div className="space-y-4">
-            {regularOpportunities.map((opportunity) => (
-              <OpportunityCard key={opportunity.id} opportunity={opportunity} />
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-48 w-full" />
             ))}
           </div>
-        </div>
+        ) : (
+          <>
+            {/* Featured Section */}
+            {featuredOpportunities.length > 0 && (
+              <div>
+                <h2 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <Star className="h-4 w-4 text-chart-4" />
+                  Featured
+                </h2>
+                <div className="space-y-4">
+                  {featuredOpportunities.map((opportunity) => (
+                    <OpportunityCard key={opportunity.id} opportunity={opportunity} />
+                  ))}
+                </div>
+              </div>
+            )}
 
-        {filteredOpportunities.length === 0 && (
-          <div className="text-center py-12">
-            <Filter className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
-            <p className="text-muted-foreground">No opportunities found</p>
-            <p className="text-sm text-muted-foreground/70">Try a different category</p>
-          </div>
+            {/* All Opportunities */}
+            <div>
+              {featuredOpportunities.length > 0 && (
+                <h2 className="text-lg font-semibold text-foreground mb-3">All Opportunities</h2>
+              )}
+              <div className="space-y-4">
+                {regularOpportunities.map((opportunity) => (
+                  <OpportunityCard key={opportunity.id} opportunity={opportunity} />
+                ))}
+              </div>
+            </div>
+
+            {filteredOpportunities.length === 0 && (
+              <Card className="p-12 text-center">
+                <Filter className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
+                <p className="text-muted-foreground">No opportunities found</p>
+                <p className="text-sm text-muted-foreground/70">Try a different category</p>
+              </Card>
+            )}
+          </>
         )}
       </div>
     </AppLayout>

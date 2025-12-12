@@ -1,4 +1,4 @@
-import { Project } from '@/types';
+import type { Tables } from '@/integrations/supabase/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,7 @@ import { MapPin, Users, Lightbulb, Clock, CheckCircle2, Leaf, Heart, BookOpen, P
 import { cn } from '@/lib/utils';
 
 interface ProjectCardProps {
-  project: Project;
+  project: Tables<'projects'>;
 }
 
 const categoryConfig = {
@@ -22,11 +22,12 @@ const statusConfig = {
   idea: { icon: Lightbulb, label: 'Idea', color: 'bg-chart-4/10 text-chart-4 border-chart-4/30' },
   in_progress: { icon: Clock, label: 'In Progress', color: 'bg-chart-1/10 text-chart-1 border-chart-1/30' },
   completed: { icon: CheckCircle2, label: 'Completed', color: 'bg-primary/10 text-primary border-primary/30' },
+  rejected: { icon: Lightbulb, label: 'Rejected', color: 'bg-destructive/10 text-destructive border-destructive/30' },
 };
 
 export function ProjectCard({ project }: ProjectCardProps) {
-  const category = categoryConfig[project.category];
-  const status = statusConfig[project.status];
+  const category = categoryConfig[project.category] || categoryConfig.education;
+  const status = statusConfig[project.status || 'idea'] || statusConfig.idea;
   const CategoryIcon = category.icon;
   const StatusIcon = status.icon;
 
@@ -47,33 +48,28 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{project.description}</p>
 
         <div className="flex items-center gap-3 text-xs text-muted-foreground mb-4">
-          <span className="flex items-center gap-1">
-            <MapPin className="h-3.5 w-3.5" />
-            {project.district}
-          </span>
+          {project.district && (
+            <span className="flex items-center gap-1">
+              <MapPin className="h-3.5 w-3.5" />
+              {project.district}
+            </span>
+          )}
           <span className="flex items-center gap-1">
             <Users className="h-3.5 w-3.5" />
-            {project.teamMembers.length} members
+            Team project
           </span>
         </div>
 
         <div className="flex items-center justify-between">
           <div className="flex -space-x-2">
-            {project.teamMembers.slice(0, 3).map((member, i) => (
-              <Avatar key={i} className="h-7 w-7 border-2 border-card">
-                <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                  {member.slice(0, 1)}
-                </AvatarFallback>
-              </Avatar>
-            ))}
-            {project.teamMembers.length > 3 && (
-              <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-xs font-medium border-2 border-card">
-                +{project.teamMembers.length - 3}
-              </div>
-            )}
+            <Avatar className="h-7 w-7 border-2 border-card">
+              <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                C
+              </AvatarFallback>
+            </Avatar>
           </div>
           
-          {project.status !== 'completed' && (
+          {project.status !== 'completed' && project.volunteer_open && (
             <Button variant="outline" size="sm">
               Join Team
             </Button>
