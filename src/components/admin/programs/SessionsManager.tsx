@@ -249,12 +249,12 @@ export function SessionsManager({ programId }: SessionsManagerProps) {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="day_id">Assign to Day</Label>
-                  <Select value={formData.day_id} onValueChange={(v) => setFormData({ ...formData, day_id: v })}>
+                  <Select value={formData.day_id || "none"} onValueChange={(v) => setFormData({ ...formData, day_id: v === "none" ? "" : v })}>
                     <SelectTrigger id="day_id">
                       <SelectValue placeholder="Select a day..." />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">No day assigned</SelectItem>
+                      <SelectItem value="none">No day assigned</SelectItem>
                       {days.map((day) => (
                         <SelectItem key={day.id} value={day.id}>
                           Day {day.day_number} - {day.title}
