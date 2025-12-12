@@ -18,6 +18,7 @@ import {
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePermissions } from '@/hooks/usePermissions';
 import {
   Sidebar,
   SidebarContent,
@@ -36,42 +37,62 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { cn } from '@/lib/utils';
 
 const mainItems = [
-  { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
-  { title: 'Programs', url: '/admin/programs', icon: FolderOpen },
-  { title: 'Users', url: '/admin/users', icon: Users },
+  { title: 'Dashboard', url: '/admin', icon: LayoutDashboard, moduleId: 'dashboard' },
+  { title: 'Programs', url: '/admin/programs', icon: FolderOpen, moduleId: 'programs' },
+  { title: 'Users', url: '/admin/users', icon: Users, moduleId: 'users' },
 ];
 
 const contentItems = [
-  { title: 'Sessions', url: '/admin/sessions', icon: Calendar },
-  { title: 'Posts & Feed', url: '/admin/posts', icon: FileText },
-  { title: 'Projects', url: '/admin/projects', icon: Briefcase },
-  { title: 'Events', url: '/admin/events', icon: CalendarDays },
+  { title: 'Sessions', url: '/admin/sessions', icon: Calendar, moduleId: 'sessions' },
+  { title: 'Posts & Feed', url: '/admin/posts', icon: FileText, moduleId: 'posts' },
+  { title: 'Projects', url: '/admin/projects', icon: Briefcase, moduleId: 'projects' },
+  { title: 'Events', url: '/admin/events', icon: CalendarDays, moduleId: 'events' },
 ];
 
 const engagementItems = [
-  { title: 'Opportunities', url: '/admin/opportunities', icon: Briefcase },
-  { title: 'Challenges', url: '/admin/challenges', icon: Trophy },
-  { title: 'Surveys & Polls', url: '/admin/surveys', icon: ClipboardList },
+  { title: 'Opportunities', url: '/admin/opportunities', icon: Briefcase, moduleId: 'opportunities' },
+  { title: 'Challenges', url: '/admin/challenges', icon: Trophy, moduleId: 'challenges' },
+  { title: 'Surveys & Polls', url: '/admin/surveys', icon: ClipboardList, moduleId: 'surveys' },
 ];
 
 const systemItems = [
-  { title: 'Notifications', url: '/admin/notifications', icon: Bell },
-  { title: 'Moderation', url: '/admin/moderation', icon: Shield },
-  { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
-  { title: 'Settings', url: '/admin/settings', icon: Settings },
+  { title: 'Notifications', url: '/admin/notifications', icon: Bell, moduleId: 'notifications' },
+  { title: 'Moderation', url: '/admin/moderation', icon: Shield, moduleId: 'moderation' },
+  { title: 'Analytics', url: '/admin/analytics', icon: BarChart3, moduleId: 'analytics' },
+  { title: 'Settings', url: '/admin/settings', icon: Settings, moduleId: 'settings', adminOnly: true },
 ];
+
+interface NavItem {
+  title: string;
+  url: string;
+  icon: React.ComponentType<{ className?: string }>;
+  moduleId: string;
+  adminOnly?: boolean;
+}
 
 interface NavGroupProps {
   label: string;
-  items: { title: string; url: string; icon: React.ComponentType<{ className?: string }> }[];
+  items: NavItem[];
   defaultOpen?: boolean;
 }
 
 const NavGroup = ({ label, items, defaultOpen = true }: NavGroupProps) => {
   const location = useLocation();
   const { state } = useSidebar();
+  const { isAdmin, hasModuleAccess } = usePermissions();
   const collapsed = state === 'collapsed';
-  const isActive = items.some(item => location.pathname === item.url);
+
+  // Filter items based on permissions
+  const accessibleItems = items.filter(item => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (item.moduleId === 'dashboard') return true;
+    return isAdmin || hasModuleAccess(item.moduleId);
+  });
+
+  // Don't render the group if no items are accessible
+  if (accessibleItems.length === 0) return null;
+
+  const isActive = accessibleItems.some(item => location.pathname === item.url);
 
   return (
     <Collapsible defaultOpen={defaultOpen || isActive} className="group/collapsible">
@@ -85,7 +106,7 @@ const NavGroup = ({ label, items, defaultOpen = true }: NavGroupProps) => {
         <CollapsibleContent>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => (
+              {accessibleItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <NavLink 
@@ -111,6 +132,7 @@ const NavGroup = ({ label, items, defaultOpen = true }: NavGroupProps) => {
 export function AdminSidebar() {
   const { signOut } = useAuth();
   const { state } = useSidebar();
+  const { isAdmin } = usePermissions();
   const collapsed = state === 'collapsed';
 
   return (

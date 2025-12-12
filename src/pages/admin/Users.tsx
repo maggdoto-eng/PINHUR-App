@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Search, Shield } from 'lucide-react';
 import { format } from 'date-fns';
+import { RoleAssignmentDialog } from '@/components/admin/RoleAssignmentDialog';
+import type { AppRole } from '@/hooks/usePermissions';
 
-interface Profile {
+interface ProfileWithRole {
   id: string;
   first_name: string;
   last_name: string;
@@ -19,30 +22,47 @@ interface Profile {
   points: number;
   avatar_url: string | null;
   created_at: string;
+  role?: AppRole;
 }
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<Profile[]>([]);
+  const [users, setUsers] = useState<ProfileWithRole[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedUser, setSelectedUser] = useState<ProfileWithRole | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const fetchUsers = async () => {
+    try {
+      // Fetch profiles
+      const { data: profiles, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Fetch roles for all users
+      const { data: roles } = await supabase
+        .from('user_roles')
+        .select('user_id, role');
+
+      const roleMap = new Map(roles?.map(r => [r.user_id, r.role as AppRole]) || []);
+
+      const usersWithRoles = (profiles || []).map(profile => ({
+        ...profile,
+        role: roleMap.get(profile.id) || 'participant',
+      }));
+
+      setUsers(usersWithRoles);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (error) throw error;
-        setUsers(data || []);
-      } catch (error) {
-        console.error('Error fetching users:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchUsers();
   }, []);
 
@@ -51,6 +71,19 @@ export default function UsersPage() {
     user.last_name.toLowerCase().includes(search.toLowerCase()) ||
     user.email.toLowerCase().includes(search.toLowerCase())
   );
+
+  const getRoleBadgeVariant = (role?: AppRole) => {
+    switch (role) {
+      case 'admin': return 'destructive';
+      case 'organizer': return 'default';
+      default: return 'secondary';
+    }
+  };
+
+  const handleRoleClick = (user: ProfileWithRole) => {
+    setSelectedUser(user);
+    setDialogOpen(true);
+  };
 
   return (
     <AdminLayout title="Users">
@@ -90,10 +123,11 @@ export default function UsersPage() {
                   <TableRow>
                     <TableHead>User</TableHead>
                     <TableHead>Email</TableHead>
+                    <TableHead>Role</TableHead>
                     <TableHead>Location</TableHead>
-                    <TableHead>Institution</TableHead>
                     <TableHead>Points</TableHead>
                     <TableHead>Joined</TableHead>
+                    <TableHead className="w-[100px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -111,12 +145,26 @@ export default function UsersPage() {
                         </div>
                       </TableCell>
                       <TableCell>{user.email}</TableCell>
-                      <TableCell>{user.city || '-'}</TableCell>
-                      <TableCell>{user.university_college || '-'}</TableCell>
                       <TableCell>
-                        <Badge variant="secondary">{user.points} pts</Badge>
+                        <Badge variant={getRoleBadgeVariant(user.role)}>
+                          {user.role || 'participant'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{user.city || '-'}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{user.points} pts</Badge>
                       </TableCell>
                       <TableCell>{format(new Date(user.created_at), 'MMM d, yyyy')}</TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRoleClick(user)}
+                        >
+                          <Shield className="h-4 w-4 mr-1" />
+                          Role
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -125,6 +173,13 @@ export default function UsersPage() {
           </CardContent>
         </Card>
       </div>
+
+      <RoleAssignmentDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        user={selectedUser}
+        onSuccess={fetchUsers}
+      />
     </AdminLayout>
   );
 }
