@@ -37,7 +37,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { cn } from '@/lib/utils';
 
 const mainItems = [
-  { title: 'Dashboard', url: '/admin', icon: LayoutDashboard, moduleId: 'dashboard' },
+  { title: 'Dashboard', url: '/admin/dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
   { title: 'Programs', url: '/admin/programs', icon: FolderOpen, moduleId: 'programs' },
   { title: 'Users', url: '/admin/users', icon: Users, moduleId: 'users' },
 ];
@@ -111,7 +111,7 @@ const NavGroup = ({ label, items, defaultOpen = true }: NavGroupProps) => {
                   <SidebarMenuButton asChild>
                     <NavLink 
                       to={item.url} 
-                      end={item.url === '/admin'}
+                      end={item.url === '/admin/dashboard'}
                       className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-sidebar-accent/50 transition-colors"
                       activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                     >
