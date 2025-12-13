@@ -175,7 +175,7 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
         survey_type: formData.survey_type,
         is_push_enabled: formData.is_push_enabled,
         program_id: programId,
-        is_active: true,
+        is_active: editingSurvey ? editingSurvey.is_active : false,
       };
 
       let surveyId: string;
