@@ -6,7 +6,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -40,6 +39,7 @@ export function SessionSurvey({ sessionId, surveyType }: SessionSurveyProps) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
+  const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
     fetchSurvey();
@@ -47,13 +47,12 @@ export function SessionSurvey({ sessionId, surveyType }: SessionSurveyProps) {
 
   const fetchSurvey = async () => {
     try {
-      // Fetch survey for this session and type that is NOT push enabled
+      // Fetch survey for this session and type (including push surveys)
       const { data: surveyData, error: surveyError } = await supabase
         .from('surveys')
         .select('id, title, description')
         .eq('session_id', sessionId)
         .eq('survey_type', surveyType)
-        .eq('is_push_enabled', false)
         .eq('is_active', true)
         .maybeSingle();
 
@@ -176,6 +175,30 @@ export function SessionSurvey({ sessionId, surveyType }: SessionSurveyProps) {
     );
   }
 
+  // Show Fill Survey button if form is not open yet
+  if (!showForm) {
+    return (
+      <Card className="p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <ClipboardList className="h-5 w-5 text-primary" />
+            <div>
+              <h3 className="font-semibold text-foreground">
+                {surveyType === 'pre' ? 'Pre-Session' : 'Post-Session'} Survey
+              </h3>
+              {survey.description && (
+                <p className="text-sm text-muted-foreground">{survey.description}</p>
+              )}
+            </div>
+          </div>
+          <Button onClick={() => setShowForm(true)}>
+            Fill Survey
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
@@ -183,9 +206,6 @@ export function SessionSurvey({ sessionId, surveyType }: SessionSurveyProps) {
         <h3 className="font-semibold text-foreground">
           {surveyType === 'pre' ? 'Pre-Session' : 'Post-Session'} Survey
         </h3>
-        <Badge variant="secondary" className="text-xs">
-          {questions.filter(q => q.is_required).length} required
-        </Badge>
       </div>
 
       <Card className="p-4 space-y-6">
@@ -253,16 +273,21 @@ export function SessionSurvey({ sessionId, surveyType }: SessionSurveyProps) {
           </div>
         ))}
 
-        <Button onClick={handleSubmit} disabled={submitting} className="w-full">
-          {submitting ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Submitting...
-            </>
-          ) : (
-            'Submit Survey'
-          )}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowForm(false)} className="flex-1">
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={submitting} className="flex-1">
+            {submitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Submitting...
+              </>
+            ) : (
+              'Submit Survey'
+            )}
+          </Button>
+        </div>
       </Card>
     </div>
   );
