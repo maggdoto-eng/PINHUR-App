@@ -37,11 +37,58 @@ export function GlobalSurveyPopup() {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [userProgramIds, setUserProgramIds] = useState<string[]>([]);
+  const [isParticipantOnly, setIsParticipantOnly] = useState(false);
+  const [submittedSurveyIds, setSubmittedSurveyIds] = useState<Set<string>>(new Set());
+
+  // Check if user is a participant only (not admin or organizer)
+  useEffect(() => {
+    const checkUserRole = async () => {
+      if (!user) {
+        setIsParticipantOnly(false);
+        return;
+      }
+      
+      // Check if user is admin
+      const { data: adminRole } = await supabase
+        .from('user_roles')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      if (adminRole) {
+        console.log('User is admin, skipping survey popup');
+        setIsParticipantOnly(false);
+        return;
+      }
+
+      // Check if user is organizer
+      const { data: organizerRole } = await supabase
+        .from('user_roles')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('role', 'organizer')
+        .maybeSingle();
+
+      if (organizerRole) {
+        console.log('User is organizer, skipping survey popup');
+        setIsParticipantOnly(false);
+        return;
+      }
+
+      console.log('User is participant, will show survey popups');
+      setIsParticipantOnly(true);
+    };
+
+    if (!authLoading && user) {
+      checkUserRole();
+    }
+  }, [user, authLoading]);
 
   // Fetch user's enrolled programs
   useEffect(() => {
     const fetchUserPrograms = async () => {
-      if (!user) return;
+      if (!user || !isParticipantOnly) return;
       
       const { data: cohorts } = await supabase
         .from('program_cohorts')
@@ -54,21 +101,21 @@ export function GlobalSurveyPopup() {
       }
     };
 
-    if (!authLoading && user) {
+    if (!authLoading && user && isParticipantOnly) {
       fetchUserPrograms();
     }
-  }, [user, authLoading]);
+  }, [user, authLoading, isParticipantOnly]);
 
   // Check for push surveys on initial load and when programs change
   useEffect(() => {
-    if (!authLoading && user && userProgramIds.length > 0) {
+    if (!authLoading && user && userProgramIds.length > 0 && isParticipantOnly) {
       checkForPushSurveys();
     }
-  }, [user, authLoading, userProgramIds]);
+  }, [user, authLoading, userProgramIds, isParticipantOnly]);
 
   // Set up real-time subscription for survey updates
   useEffect(() => {
-    if (!user || userProgramIds.length === 0) return;
+    if (!user || userProgramIds.length === 0 || !isParticipantOnly) return;
 
     console.log('Setting up real-time subscription for surveys');
     
@@ -84,6 +131,12 @@ export function GlobalSurveyPopup() {
         async (payload) => {
           console.log('Survey update received:', payload);
           const updatedSurvey = payload.new as any;
+          
+          // Skip if this survey was already submitted by the user
+          if (submittedSurveyIds.has(updatedSurvey.id)) {
+            console.log('Survey already submitted, skipping');
+            return;
+          }
           
           // Check if this survey was just pushed (is_active = true and is_push_enabled = true)
           if (updatedSurvey.is_active && updatedSurvey.is_push_enabled && updatedSurvey.session_id) {
@@ -119,7 +172,7 @@ export function GlobalSurveyPopup() {
       console.log('Cleaning up real-time subscription');
       supabase.removeChannel(channel);
     };
-  }, [user, userProgramIds]);
+  }, [user, userProgramIds, isParticipantOnly, submittedSurveyIds]);
 
   const loadSurvey = async (surveyId: string) => {
     const { data: surveyData } = await supabase
@@ -154,7 +207,7 @@ export function GlobalSurveyPopup() {
   };
 
   const checkForPushSurveys = async () => {
-    if (!user || userProgramIds.length === 0) return;
+    if (!user || userProgramIds.length === 0 || !isParticipantOnly) return;
 
     try {
       // Get sessions for user's programs
@@ -179,6 +232,12 @@ export function GlobalSurveyPopup() {
 
       // Check if user has already responded to any of these surveys
       for (const surveyItem of surveys) {
+        // Skip if already submitted in this session
+        if (submittedSurveyIds.has(surveyItem.id)) {
+          console.log('Skipping already submitted survey:', surveyItem.id);
+          continue;
+        }
+
         const { data: existingResponse } = await supabase
           .from('survey_responses')
           .select('id')
@@ -211,6 +270,9 @@ export function GlobalSurveyPopup() {
             setOpen(true);
           }
           break;
+        } else {
+          // Add to submitted set to prevent future checks
+          setSubmittedSurveyIds(prev => new Set([...prev, surveyItem.id]));
         }
       }
     } catch (error) {
@@ -246,24 +308,30 @@ export function GlobalSurveyPopup() {
     }
 
     setSubmitting(true);
+    const currentSurveyId = survey.id;
+    
     try {
       const { error } = await supabase
         .from('survey_responses')
         .insert({
-          survey_id: survey.id,
+          survey_id: currentSurveyId,
           user_id: user.id,
           responses: responses,
         });
 
       if (error) throw error;
+      
+      // Track submitted survey to prevent reappearance
+      setSubmittedSurveyIds(prev => new Set([...prev, currentSurveyId]));
+      
       toast.success('Survey submitted successfully!');
       setOpen(false);
       setSurvey(null);
       setQuestions([]);
       setResponses({});
       
-      // Check for more surveys
-      setTimeout(() => checkForPushSurveys(), 500);
+      // Check for more surveys after a delay
+      setTimeout(() => checkForPushSurveys(), 1000);
     } catch (error: any) {
       console.error('Error submitting survey:', error);
       toast.error('Failed to submit survey');
