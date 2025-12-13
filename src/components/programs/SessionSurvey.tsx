@@ -54,21 +54,23 @@ export function SessionSurvey({ sessionId, surveyType }: SessionSurveyProps) {
         .eq('session_id', sessionId)
         .eq('survey_type', surveyType)
         .eq('is_active', true)
-        .maybeSingle();
+        .order('created_at', { ascending: false })
+        .limit(1);
 
       if (surveyError) throw surveyError;
-      if (!surveyData) {
+      if (!surveyData || surveyData.length === 0) {
         setLoading(false);
         return;
       }
 
-      setSurvey(surveyData);
+      const survey = surveyData[0];
+      setSurvey(survey);
 
       // Fetch questions
       const { data: questionsData, error: questionsError } = await supabase
         .from('survey_questions')
         .select('*')
-        .eq('survey_id', surveyData.id)
+        .eq('survey_id', survey.id)
         .order('order_index', { ascending: true });
 
       if (questionsError) throw questionsError;
@@ -88,7 +90,7 @@ export function SessionSurvey({ sessionId, surveyType }: SessionSurveyProps) {
         const { data: responseData } = await supabase
           .from('survey_responses')
           .select('id')
-          .eq('survey_id', surveyData.id)
+          .eq('survey_id', survey.id)
           .eq('user_id', user.id)
           .maybeSingle();
 
