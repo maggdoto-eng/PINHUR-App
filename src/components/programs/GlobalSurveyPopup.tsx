@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,33 +36,132 @@ export function GlobalSurveyPopup() {
   const [responses, setResponses] = useState<Record<string, string | string[]>>({});
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [userProgramIds, setUserProgramIds] = useState<string[]>([]);
 
+  // Fetch user's enrolled programs
   useEffect(() => {
-    if (!authLoading && user) {
-      checkForPushSurveys();
-    }
-  }, [user, authLoading]);
-
-  const checkForPushSurveys = async () => {
-    if (!user) return;
-
-    try {
-      // Get all programs the user is enrolled in
-      const { data: cohorts, error: cohortsError } = await supabase
+    const fetchUserPrograms = async () => {
+      if (!user) return;
+      
+      const { data: cohorts } = await supabase
         .from('program_cohorts')
         .select('program_id')
         .eq('user_id', user.id)
         .eq('status', 'active');
 
-      if (cohortsError || !cohorts?.length) return;
+      if (cohorts?.length) {
+        setUserProgramIds(cohorts.map(c => c.program_id));
+      }
+    };
 
-      const programIds = cohorts.map(c => c.program_id);
+    if (!authLoading && user) {
+      fetchUserPrograms();
+    }
+  }, [user, authLoading]);
 
-      // Get sessions for these programs
+  // Check for push surveys on initial load and when programs change
+  useEffect(() => {
+    if (!authLoading && user && userProgramIds.length > 0) {
+      checkForPushSurveys();
+    }
+  }, [user, authLoading, userProgramIds]);
+
+  // Set up real-time subscription for survey updates
+  useEffect(() => {
+    if (!user || userProgramIds.length === 0) return;
+
+    console.log('Setting up real-time subscription for surveys');
+    
+    const channel = supabase
+      .channel('survey-push-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'surveys'
+        },
+        async (payload) => {
+          console.log('Survey update received:', payload);
+          const updatedSurvey = payload.new as any;
+          
+          // Check if this survey was just pushed (is_active = true and is_push_enabled = true)
+          if (updatedSurvey.is_active && updatedSurvey.is_push_enabled && updatedSurvey.session_id) {
+            // Check if this survey is for a session in user's programs
+            const { data: session } = await supabase
+              .from('sessions')
+              .select('program_id')
+              .eq('id', updatedSurvey.session_id)
+              .single();
+
+            if (session && userProgramIds.includes(session.program_id)) {
+              // Check if user has already responded
+              const { data: existingResponse } = await supabase
+                .from('survey_responses')
+                .select('id')
+                .eq('survey_id', updatedSurvey.id)
+                .eq('user_id', user.id)
+                .maybeSingle();
+
+              if (!existingResponse) {
+                // Show this survey
+                await loadSurvey(updatedSurvey.id);
+              }
+            }
+          }
+        }
+      )
+      .subscribe((status) => {
+        console.log('Realtime subscription status:', status);
+      });
+
+    return () => {
+      console.log('Cleaning up real-time subscription');
+      supabase.removeChannel(channel);
+    };
+  }, [user, userProgramIds]);
+
+  const loadSurvey = async (surveyId: string) => {
+    const { data: surveyData } = await supabase
+      .from('surveys')
+      .select('id, title, description, session_id, survey_type')
+      .eq('id', surveyId)
+      .single();
+
+    if (!surveyData) return;
+
+    setSurvey(surveyData);
+
+    const { data: questionsData } = await supabase
+      .from('survey_questions')
+      .select('*')
+      .eq('survey_id', surveyId)
+      .order('order_index', { ascending: true });
+
+    if (questionsData?.length) {
+      setQuestions(
+        questionsData.map(q => ({
+          id: q.id,
+          question_text: q.question_text,
+          question_type: q.question_type as SurveyQuestion['question_type'],
+          options: (q.options as string[]) || null,
+          is_required: q.is_required || false,
+          order_index: q.order_index || 0,
+        }))
+      );
+      setOpen(true);
+    }
+  };
+
+  const checkForPushSurveys = async () => {
+    if (!user || userProgramIds.length === 0) return;
+
+    try {
+      // Get sessions for user's programs
       const { data: sessions, error: sessionsError } = await supabase
         .from('sessions')
         .select('id')
-        .in('program_id', programIds);
+        .in('program_id', userProgramIds);
 
       if (sessionsError || !sessions?.length) return;
 
