@@ -11,8 +11,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Loader2, Edit2, Trash2, GripVertical, Send, Eye, X } from 'lucide-react';
+import { Plus, Loader2, Edit2, Trash2, GripVertical, Send, BarChart3, X } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { SurveyAnalytics } from './SurveyAnalytics';
 
 interface SessionSurveysManagerProps {
   programId: string;
@@ -60,6 +61,8 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
   });
   const [questions, setQuestions] = useState<SurveyQuestion[]>([]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [analyticsSurvey, setAnalyticsSurvey] = useState<Survey | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -414,15 +417,26 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => {
+                          setAnalyticsSurvey(survey);
+                          setAnalyticsOpen(true);
+                        }}
+                        title="View Analytics"
+                      >
+                        <BarChart3 className="h-4 w-4" />
+                      </Button>
                       {survey.is_push_enabled && (
-                        <Button variant="outline" size="sm" onClick={() => handlePush(survey)}>
+                        <Button variant="outline" size="sm" onClick={() => handlePush(survey)} title="Push Survey">
                           <Send className="h-4 w-4" />
                         </Button>
                       )}
-                      <Button variant="outline" size="sm" onClick={() => openEditDialog(survey)}>
+                      <Button variant="outline" size="sm" onClick={() => openEditDialog(survey)} title="Edit">
                         <Edit2 className="h-4 w-4" />
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(survey.id)}>
+                      <Button variant="outline" size="sm" onClick={() => handleDelete(survey.id)} title="Delete">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -637,6 +651,17 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Analytics Dialog */}
+      {analyticsSurvey && (
+        <SurveyAnalytics
+          surveyId={analyticsSurvey.id}
+          surveyTitle={analyticsSurvey.title}
+          programId={programId}
+          open={analyticsOpen}
+          onOpenChange={setAnalyticsOpen}
+        />
+      )}
     </div>
   );
 }
