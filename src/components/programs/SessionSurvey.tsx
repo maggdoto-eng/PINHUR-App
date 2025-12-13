@@ -47,18 +47,26 @@ export function SessionSurvey({ sessionId, surveyType }: SessionSurveyProps) {
 
   const fetchSurvey = async () => {
     try {
-      // Fetch survey for this session and type (including push surveys)
+      // Fetch survey for this session and type
+      // Show if: (push enabled AND active) OR (push not enabled - always show in session)
       const { data: surveyData, error: surveyError } = await supabase
         .from('surveys')
-        .select('id, title, description')
+        .select('id, title, description, is_push_enabled, is_active')
         .eq('session_id', sessionId)
         .eq('survey_type', surveyType)
-        .eq('is_active', true)
         .order('created_at', { ascending: false })
         .limit(1);
 
       if (surveyError) throw surveyError;
       if (!surveyData || surveyData.length === 0) {
+        setLoading(false);
+        return;
+      }
+
+      // Only show survey if: not push-enabled (always visible in session) OR pushed (is_active = true)
+      const surveyItem = surveyData[0];
+      if (surveyItem.is_push_enabled && !surveyItem.is_active) {
+        // Push survey that hasn't been pushed yet - don't show
         setLoading(false);
         return;
       }

@@ -33,6 +33,7 @@ interface Survey {
   survey_type: string | null;
   is_push_enabled: boolean;
   is_active: boolean;
+  pushed_at: string | null;
   sessions?: Session;
 }
 
@@ -251,11 +252,11 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
       toast({ title: 'Info', description: 'Enable push mode first to push the survey', variant: 'default' });
       return;
     }
-    // Mark survey as active to push it
+    // Mark survey as active and set pushed_at timestamp
     try {
       const { error } = await supabase
         .from('surveys')
-        .update({ is_active: true })
+        .update({ is_active: true, pushed_at: new Date().toISOString() })
         .eq('id', survey.id);
       if (error) throw error;
       toast({ title: 'Success', description: 'Survey pushed to participants!' });
@@ -492,9 +493,16 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={survey.is_active ? 'default' : 'secondary'}>
-                      {survey.is_active ? 'Active' : 'Inactive'}
-                    </Badge>
+                    <div className="space-y-1">
+                      <Badge variant={survey.is_active ? 'default' : 'secondary'}>
+                        {survey.is_active ? 'Active' : 'Inactive'}
+                      </Badge>
+                      {survey.pushed_at && (
+                        <p className="text-xs text-muted-foreground">
+                          Pushed: {new Date(survey.pushed_at).toLocaleString()}
+                        </p>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
@@ -510,7 +518,13 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
                         <BarChart3 className="h-4 w-4" />
                       </Button>
                       {survey.is_push_enabled && (
-                        <Button variant="outline" size="sm" onClick={() => handlePush(survey)} title="Push Survey">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => handlePush(survey)} 
+                          title={survey.pushed_at ? "Push Again" : "Push Survey"}
+                          disabled={survey.is_active}
+                        >
                           <Send className="h-4 w-4" />
                         </Button>
                       )}

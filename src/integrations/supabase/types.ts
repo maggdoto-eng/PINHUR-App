@@ -1540,6 +1540,7 @@ export type Database = {
           is_active: boolean | null
           is_push_enabled: boolean | null
           program_id: string | null
+          pushed_at: string | null
           session_id: string | null
           start_date: string | null
           survey_type: string | null
@@ -1558,6 +1559,7 @@ export type Database = {
           is_active?: boolean | null
           is_push_enabled?: boolean | null
           program_id?: string | null
+          pushed_at?: string | null
           session_id?: string | null
           start_date?: string | null
           survey_type?: string | null
@@ -1576,6 +1578,7 @@ export type Database = {
           is_active?: boolean | null
           is_push_enabled?: boolean | null
           program_id?: string | null
+          pushed_at?: string | null
           session_id?: string | null
           start_date?: string | null
           survey_type?: string | null
