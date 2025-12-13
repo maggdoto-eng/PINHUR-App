@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Loader2, Edit2, Trash2, GripVertical, Send, BarChart3, X } from 'lucide-react';
+import { Plus, Loader2, Edit2, Trash2, GripVertical, Send, BarChart3, X, Download } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SurveyAnalytics } from './SurveyAnalytics';
 
@@ -364,6 +364,82 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
     );
   }
 
+  const exportAllSurveys = async () => {
+    try {
+      toast({ title: 'Exporting...', description: 'Preparing survey data' });
+      
+      // Fetch all survey responses for this program's surveys
+      const surveyIds = surveys.map(s => s.id);
+      if (surveyIds.length === 0) {
+        toast({ title: 'No data', description: 'No surveys to export', variant: 'destructive' });
+        return;
+      }
+
+      // Get all questions for all surveys
+      const { data: allQuestions } = await supabase
+        .from('survey_questions')
+        .select('*')
+        .in('survey_id', surveyIds)
+        .order('order_index');
+
+      // Get all responses
+      const { data: allResponses } = await supabase
+        .from('survey_responses')
+        .select('*')
+        .in('survey_id', surveyIds);
+
+      // Get user profiles
+      const userIds = [...new Set((allResponses || []).map(r => r.user_id).filter(Boolean))];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, email')
+        .in('id', userIds);
+
+      const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+      const questionMap = new Map((allQuestions || []).map(q => [q.id, q]));
+      const surveyMap = new Map(surveys.map(s => [s.id, s]));
+
+      // Build CSV
+      const rows: string[][] = [];
+      const headers = ['Survey Title', 'Session', 'Survey Type', 'Participant Name', 'Participant Email', 'Completed At', 'Question', 'Response'];
+      rows.push(headers);
+
+      (allResponses || []).forEach(response => {
+        const survey = surveyMap.get(response.survey_id);
+        const profile = profileMap.get(response.user_id || '');
+        const responses = response.responses as Record<string, any> || {};
+
+        Object.entries(responses).forEach(([questionId, answer]) => {
+          const question = questionMap.get(questionId);
+          rows.push([
+            survey?.title || 'Unknown',
+            survey?.sessions?.title || 'Unknown',
+            survey?.survey_type || '',
+            profile ? `${profile.first_name} ${profile.last_name}` : 'Unknown',
+            profile?.email || '',
+            response.completed_at || '',
+            question?.question_text || questionId,
+            Array.isArray(answer) ? answer.join(', ') : String(answer),
+          ]);
+        });
+      });
+
+      const csvContent = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `program-surveys-export-${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      toast({ title: 'Success', description: 'Survey data exported successfully' });
+    } catch (error) {
+      console.error('Export error:', error);
+      toast({ title: 'Error', description: 'Failed to export surveys', variant: 'destructive' });
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -371,9 +447,14 @@ export function SessionSurveysManager({ programId }: SessionSurveysManagerProps)
           <h3 className="text-lg font-semibold">Session Surveys</h3>
           <p className="text-sm text-muted-foreground">Create pre and post session surveys</p>
         </div>
-        <Button onClick={openCreateDialog}>
-          <Plus className="mr-2 h-4 w-4" /> Create Survey
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportAllSurveys} disabled={surveys.length === 0}>
+            <Download className="mr-2 h-4 w-4" /> Export All Surveys
+          </Button>
+          <Button onClick={openCreateDialog}>
+            <Plus className="mr-2 h-4 w-4" /> Create Survey
+          </Button>
+        </div>
       </div>
 
       {surveys.length === 0 ? (

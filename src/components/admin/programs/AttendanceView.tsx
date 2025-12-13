@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, CheckCircle, XCircle, Users, MessageSquare } from 'lucide-react';
+import { Loader2, CheckCircle, XCircle, Users, MessageSquare, Download } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface Session {
@@ -133,6 +134,67 @@ export function AttendanceView({ programId }: AttendanceViewProps) {
     return reflections.filter(r => r.session_id === sessionId);
   };
 
+  const exportAttendance = () => {
+    const rows: string[][] = [];
+    const headers = ['Session Title', 'Session Date', 'Participant Name', 'Participant Email', 'Marked At'];
+    rows.push(headers);
+
+    sessions.forEach(session => {
+      const sessionAttendance = getSessionAttendance(session.id);
+      sessionAttendance.forEach(record => {
+        rows.push([
+          session.title,
+          format(new Date(session.session_date), 'MMM d, yyyy'),
+          record.user_name || 'Unknown',
+          record.user_email || '',
+          format(new Date(record.marked_at), 'MMM d, yyyy h:mm a'),
+        ]);
+      });
+    });
+
+    const csvContent = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `attendance-export-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    
+    toast({ title: 'Success', description: 'Attendance exported successfully' });
+  };
+
+  const exportReflections = () => {
+    const rows: string[][] = [];
+    const headers = ['Session Title', 'Session Date', 'Participant Name', 'Participant Email', 'Reflection', 'Submitted At'];
+    rows.push(headers);
+
+    sessions.forEach(session => {
+      const sessionReflections = getSessionReflections(session.id);
+      sessionReflections.forEach(record => {
+        rows.push([
+          session.title,
+          format(new Date(session.session_date), 'MMM d, yyyy'),
+          record.user_name || 'Unknown',
+          record.user_email || '',
+          record.reflection_text,
+          format(new Date(record.created_at), 'MMM d, yyyy'),
+        ]);
+      });
+    });
+
+    const csvContent = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `reflections-export-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    
+    toast({ title: 'Success', description: 'Reflections exported successfully' });
+  };
+
   if (loading) {
     return (
       <Card>
@@ -175,14 +237,24 @@ export function AttendanceView({ programId }: AttendanceViewProps) {
 
       {/* Session-wise Data */}
       <Tabs defaultValue="attendance" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="attendance" className="gap-2">
-            <Users className="h-4 w-4" /> Attendance
-          </TabsTrigger>
-          <TabsTrigger value="reflections" className="gap-2">
-            <MessageSquare className="h-4 w-4" /> Reflections
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex items-center justify-between">
+          <TabsList>
+            <TabsTrigger value="attendance" className="gap-2">
+              <Users className="h-4 w-4" /> Attendance
+            </TabsTrigger>
+            <TabsTrigger value="reflections" className="gap-2">
+              <MessageSquare className="h-4 w-4" /> Reflections
+            </TabsTrigger>
+          </TabsList>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={exportAttendance} disabled={attendance.length === 0}>
+              <Download className="mr-2 h-4 w-4" /> Export Attendance
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportReflections} disabled={reflections.length === 0}>
+              <Download className="mr-2 h-4 w-4" /> Export Reflections
+            </Button>
+          </div>
+        </div>
 
         <TabsContent value="attendance">
           <Card>
