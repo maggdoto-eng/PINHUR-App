@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { SessionSurvey } from './SessionSurvey';
 
 interface SessionDetailProps {
   sessionId: string;
@@ -231,6 +232,9 @@ export function SessionDetail({ sessionId, programId, onBack }: SessionDetailPro
           </div>
         </Card>
 
+        {/* Pre-Session Survey */}
+        <SessionSurvey sessionId={sessionId} surveyType="pre" />
+
         {/* What You'll Learn */}
         {learningOutcomes.length > 0 && (
           <div className="space-y-3">
@@ -296,7 +300,8 @@ export function SessionDetail({ sessionId, programId, onBack }: SessionDetailPro
           </div>
         )}
 
-        {/* Attendance */}
+        {/* Post-Session Survey */}
+        <SessionSurvey sessionId={sessionId} surveyType="post" />
         {session.allow_self_attendance && (
           <Card className="p-4 bg-primary/5 border-primary/20">
             <div className="flex items-center justify-between">

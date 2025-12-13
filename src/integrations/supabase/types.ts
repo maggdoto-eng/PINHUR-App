@@ -1538,8 +1538,11 @@ export type Database = {
           end_date: string | null
           id: string
           is_active: boolean | null
+          is_push_enabled: boolean | null
           program_id: string | null
+          session_id: string | null
           start_date: string | null
+          survey_type: string | null
           target_age_max: number | null
           target_age_min: number | null
           target_districts: string[] | null
@@ -1553,8 +1556,11 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_active?: boolean | null
+          is_push_enabled?: boolean | null
           program_id?: string | null
+          session_id?: string | null
           start_date?: string | null
+          survey_type?: string | null
           target_age_max?: number | null
           target_age_min?: number | null
           target_districts?: string[] | null
@@ -1568,8 +1574,11 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_active?: boolean | null
+          is_push_enabled?: boolean | null
           program_id?: string | null
+          session_id?: string | null
           start_date?: string | null
+          survey_type?: string | null
           target_age_max?: number | null
           target_age_min?: number | null
           target_districts?: string[] | null
@@ -1582,6 +1591,13 @@ export type Database = {
             columns: ["program_id"]
             isOneToOne: false
             referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "surveys_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
             referencedColumns: ["id"]
           },
         ]
