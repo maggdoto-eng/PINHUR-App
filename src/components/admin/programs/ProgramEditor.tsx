@@ -14,6 +14,7 @@ import { SessionsManager } from './SessionsManager';
 import { SpeakersManager } from './SpeakersManager';
 import { ResourcesManager } from './ResourcesManager';
 import { AttendanceView } from './AttendanceView';
+import { SessionSurveysManager } from './SessionSurveysManager';
 
 interface ProgramEditorProps {
   programId: string | null;
@@ -194,6 +195,7 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
               <TabsTrigger value="sessions">Sessions</TabsTrigger>
               <TabsTrigger value="speakers">Speakers</TabsTrigger>
               <TabsTrigger value="resources">Resources</TabsTrigger>
+              <TabsTrigger value="surveys">Surveys</TabsTrigger>
               <TabsTrigger value="attendance">Attendance</TabsTrigger>
             </>
           )}
@@ -387,6 +389,13 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
         {currentProgramId && (
           <TabsContent value="resources">
             <ResourcesManager programId={currentProgramId} />
+          </TabsContent>
+        )}
+
+        {/* Surveys Tab */}
+        {currentProgramId && (
+          <TabsContent value="surveys">
+            <SessionSurveysManager programId={currentProgramId} />
           </TabsContent>
         )}
 
