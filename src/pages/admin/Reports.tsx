@@ -213,6 +213,7 @@ export default function ReportsPage() {
             open={activeDialog === 'challenges'}
             onOpenChange={(open) => !open && setActiveDialog(null)}
             report={selectedProgram.report!}
+            programId={selectedProgram.id}
             onSuccess={fetchPrograms}
           />
 
@@ -220,6 +221,7 @@ export default function ReportsPage() {
             open={activeDialog === 'recommendations'}
             onOpenChange={(open) => !open && setActiveDialog(null)}
             report={selectedProgram.report!}
+            programId={selectedProgram.id}
             onSuccess={fetchPrograms}
           />
 
