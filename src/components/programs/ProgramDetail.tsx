@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -6,8 +6,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ArrowLeft, BookOpen, Users, ChevronDown, ChevronUp, FileText, Link as LinkIcon } from 'lucide-react';
+import { ArrowLeft, BookOpen, Users, ChevronDown, ChevronUp, FileText, Link as LinkIcon, Building, Handshake } from 'lucide-react';
 import { useProgramDetail, useProgramDays, useProgramSessions, useProgramSpeakers, useProgramResources } from '@/hooks/useProgramsData';
+import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 interface ProgramDetailProps {
@@ -24,6 +25,31 @@ export function ProgramDetail({ programId, onBack, onSessionSelect }: ProgramDet
   const { resources, loading: resourcesLoading } = useProgramResources(programId);
 
   const [openDays, setOpenDays] = useState<Set<string>>(new Set());
+  const [partners, setPartners] = useState<any[]>([]);
+  const [partnersLoading, setPartnersLoading] = useState(true);
+  const [participants, setParticipants] = useState<any[]>([]);
+  const [participantsLoading, setParticipantsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPartners = async () => {
+      const { data } = await supabase
+        .from('program_partners')
+        .select('*')
+        .eq('program_id', programId);
+      setPartners(data || []);
+      setPartnersLoading(false);
+    };
+    const fetchParticipants = async () => {
+      const { data } = await supabase
+        .from('program_cohorts')
+        .select(`*, profile:profiles!program_cohorts_user_id_fkey(id, first_name, last_name, avatar_url, designation, organization)`)
+        .eq('program_id', programId);
+      setParticipants((data as any[]) || []);
+      setParticipantsLoading(false);
+    };
+    fetchPartners();
+    fetchParticipants();
+  }, [programId]);
 
   const toggleDay = (dayId: string) => {
     const newOpenDays = new Set(openDays);
@@ -134,6 +160,20 @@ export function ProgramDetail({ programId, onBack, onSessionSelect }: ProgramDet
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
           >
             Speakers
+          </TabsTrigger>
+          {!partnersLoading && partners.length > 0 && (
+            <TabsTrigger 
+              value="partners"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
+            >
+              Partners
+            </TabsTrigger>
+          )}
+          <TabsTrigger 
+            value="participants"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
+          >
+            Participants
           </TabsTrigger>
         </TabsList>
 
@@ -276,6 +316,59 @@ export function ProgramDetail({ programId, onBack, onSessionSelect }: ProgramDet
             <Card className="p-8 text-center">
               <Users className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
               <p className="text-muted-foreground">No speakers added yet</p>
+            </Card>
+          )}
+        </TabsContent>
+
+        {/* Partners Tab */}
+        <TabsContent value="partners" className="p-4 space-y-3 mt-0">
+          {partners.map((partner) => (
+            <Card key={partner.id} className="p-4 flex items-center gap-3">
+              <Avatar className="h-12 w-12 rounded-lg">
+                <AvatarImage src={partner.logo_url || ''} className="object-contain" />
+                <AvatarFallback className="rounded-lg bg-muted">
+                  <Building className="h-6 w-6 text-muted-foreground" />
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <h4 className="font-medium text-foreground">{partner.name}</h4>
+                <Badge variant="outline" className="text-xs">
+                  {partner.relation_type === 'other' ? partner.custom_relation : partner.relation_type}
+                </Badge>
+              </div>
+            </Card>
+          ))}
+        </TabsContent>
+
+        {/* Participants Tab */}
+        <TabsContent value="participants" className="p-4 space-y-3 mt-0">
+          {participantsLoading ? (
+            Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)
+          ) : participants.length > 0 ? (
+            participants.map((p) => (
+              <Card key={p.id} className="p-3 flex items-center gap-3">
+                <Avatar>
+                  <AvatarImage src={p.profile?.avatar_url || ''} />
+                  <AvatarFallback className="bg-primary/10 text-primary">
+                    {p.profile?.first_name?.[0]}{p.profile?.last_name?.[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-medium text-foreground text-sm">
+                    {p.profile?.first_name} {p.profile?.last_name}
+                  </h4>
+                  {(p.profile?.designation || p.profile?.organization) && (
+                    <p className="text-xs text-muted-foreground">
+                      {p.profile?.designation}{p.profile?.designation && p.profile?.organization && ', '}{p.profile?.organization}
+                    </p>
+                  )}
+                </div>
+              </Card>
+            ))
+          ) : (
+            <Card className="p-8 text-center">
+              <Users className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
+              <p className="text-muted-foreground">No participants yet</p>
             </Card>
           )}
         </TabsContent>

@@ -842,12 +842,14 @@ export type Database = {
           city: string | null
           created_at: string | null
           date_of_birth: string | null
+          designation: string | null
           email: string
           first_name: string
           gender: Database["public"]["Enums"]["gender_type"] | null
           id: string
           interests: Database["public"]["Enums"]["interest_type"][] | null
           last_name: string
+          organization: string | null
           phone_number: string | null
           points: number | null
           university_college: string | null
@@ -858,12 +860,14 @@ export type Database = {
           city?: string | null
           created_at?: string | null
           date_of_birth?: string | null
+          designation?: string | null
           email: string
           first_name: string
           gender?: Database["public"]["Enums"]["gender_type"] | null
           id: string
           interests?: Database["public"]["Enums"]["interest_type"][] | null
           last_name: string
+          organization?: string | null
           phone_number?: string | null
           points?: number | null
           university_college?: string | null
@@ -874,12 +878,14 @@ export type Database = {
           city?: string | null
           created_at?: string | null
           date_of_birth?: string | null
+          designation?: string | null
           email?: string
           first_name?: string
           gender?: Database["public"]["Enums"]["gender_type"] | null
           id?: string
           interests?: Database["public"]["Enums"]["interest_type"][] | null
           last_name?: string
+          organization?: string | null
           phone_number?: string | null
           points?: number | null
           university_college?: string | null
@@ -979,6 +985,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "program_organizers_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      program_partners: {
+        Row: {
+          created_at: string | null
+          custom_relation: string | null
+          id: string
+          logo_url: string | null
+          name: string
+          program_id: string
+          relation_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          custom_relation?: string | null
+          id?: string
+          logo_url?: string | null
+          name: string
+          program_id: string
+          relation_type?: string
+        }
+        Update: {
+          created_at?: string | null
+          custom_relation?: string | null
+          id?: string
+          logo_url?: string | null
+          name?: string
+          program_id?: string
+          relation_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_partners_program_id_fkey"
             columns: ["program_id"]
             isOneToOne: false
             referencedRelation: "programs"
