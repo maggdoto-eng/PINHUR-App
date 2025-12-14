@@ -1030,6 +1030,50 @@ export type Database = {
           },
         ]
       }
+      program_reports: {
+        Row: {
+          challenges_completed: boolean | null
+          created_at: string | null
+          id: string
+          organizer_id: string
+          proceedings_completed: boolean | null
+          program_id: string
+          recommendations_completed: boolean | null
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          challenges_completed?: boolean | null
+          created_at?: string | null
+          id?: string
+          organizer_id: string
+          proceedings_completed?: boolean | null
+          program_id: string
+          recommendations_completed?: boolean | null
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          challenges_completed?: boolean | null
+          created_at?: string | null
+          id?: string
+          organizer_id?: string
+          proceedings_completed?: boolean | null
+          program_id?: string
+          recommendations_completed?: boolean | null
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_reports_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       program_speakers: {
         Row: {
           avatar_url: string | null
@@ -1275,6 +1319,88 @@ export type Database = {
           },
         ]
       }
+      report_challenges_lessons: {
+        Row: {
+          additional_notes: string | null
+          challenges_faced: string | null
+          created_at: string | null
+          id: string
+          lessons_learned: string | null
+          program_report_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          additional_notes?: string | null
+          challenges_faced?: string | null
+          created_at?: string | null
+          id?: string
+          lessons_learned?: string | null
+          program_report_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          additional_notes?: string | null
+          challenges_faced?: string | null
+          created_at?: string | null
+          id?: string
+          lessons_learned?: string | null
+          program_report_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_challenges_lessons_program_report_id_fkey"
+            columns: ["program_report_id"]
+            isOneToOne: true
+            referencedRelation: "program_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      report_recommendations: {
+        Row: {
+          continuity_plan: string | null
+          created_at: string | null
+          follow_up_actions: Json | null
+          id: string
+          program_report_id: string
+          recommendations_participants: string | null
+          recommendations_unodc: string | null
+          updated_at: string | null
+          workshop_improvements: string | null
+        }
+        Insert: {
+          continuity_plan?: string | null
+          created_at?: string | null
+          follow_up_actions?: Json | null
+          id?: string
+          program_report_id: string
+          recommendations_participants?: string | null
+          recommendations_unodc?: string | null
+          updated_at?: string | null
+          workshop_improvements?: string | null
+        }
+        Update: {
+          continuity_plan?: string | null
+          created_at?: string | null
+          follow_up_actions?: Json | null
+          id?: string
+          program_report_id?: string
+          recommendations_participants?: string | null
+          recommendations_unodc?: string | null
+          updated_at?: string | null
+          workshop_improvements?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_recommendations_program_report_id_fkey"
+            columns: ["program_report_id"]
+            isOneToOne: true
+            referencedRelation: "program_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           action_taken: string | null
@@ -1339,6 +1465,57 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "session_attendance_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_proceedings: {
+        Row: {
+          activities: Json | null
+          created_at: string | null
+          id: string
+          key_points: Json | null
+          program_report_id: string
+          session_id: string
+          summary: string | null
+          tools_frameworks: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          activities?: Json | null
+          created_at?: string | null
+          id?: string
+          key_points?: Json | null
+          program_report_id: string
+          session_id: string
+          summary?: string | null
+          tools_frameworks?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          activities?: Json | null
+          created_at?: string | null
+          id?: string
+          key_points?: Json | null
+          program_report_id?: string
+          session_id?: string
+          summary?: string | null
+          tools_frameworks?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_proceedings_program_report_id_fkey"
+            columns: ["program_report_id"]
+            isOneToOne: false
+            referencedRelation: "program_reports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_proceedings_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "sessions"
