@@ -6,6 +6,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Heart, Bookmark, Share2, Play, Megaphone, Sparkles, BookOpen, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
+import { usePostLike } from '@/hooks/usePostInteractions';
+import { PostComments } from './PostComments';
 
 interface PostCardProps {
   post: Tables<'posts'>;
@@ -25,6 +27,11 @@ export function PostCard({ post }: PostCardProps) {
   const TypeIcon = config.icon;
   const authorName = 'Community';
   const tags = post.tags || [];
+  
+  const { isLiked, likesCount, toggleLike, loading: likeLoading } = usePostLike(
+    post.id, 
+    post.likes_count || 0
+  );
 
   return (
     <Card className="overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-shadow">
@@ -83,10 +90,22 @@ export function PostCard({ post }: PostCardProps) {
 
         <div className="flex items-center justify-between pt-3 border-t border-border/50">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-primary">
-              <Heart className="h-4 w-4" />
-              <span className="text-xs">{post.likes_count || 0}</span>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className={cn(
+                "gap-1.5 transition-colors",
+                isLiked 
+                  ? "text-destructive hover:text-destructive" 
+                  : "text-muted-foreground hover:text-primary"
+              )}
+              onClick={toggleLike}
+              disabled={likeLoading}
+            >
+              <Heart className={cn("h-4 w-4", isLiked && "fill-current")} />
+              <span className="text-xs">{likesCount}</span>
             </Button>
+            <PostComments postId={post.id} commentCount={0} />
             <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
               <Bookmark className="h-4 w-4" />
             </Button>
