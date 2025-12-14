@@ -1,12 +1,13 @@
+import { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useUserProfile, useBadges } from '@/hooks/useSupabaseData';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { 
   User, 
   Settings, 
@@ -30,12 +31,14 @@ export default function Profile() {
   const { user, signOut } = useAuth();
   const { profile, badges: userBadges, loading } = useUserProfile();
   const { badges: allBadges } = useBadges();
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   const points = profile?.points || 0;
   const currentLevel = Math.floor(points / 100) + 1;
   const pointsToNextLevel = 100 - (points % 100);
   const currentLevelProgress = (points % 100);
   const displayName = profile ? `${profile.first_name} ${profile.last_name}` : 'User';
+  const currentAvatarUrl = avatarUrl || profile?.avatar_url;
 
   const menuItems = [
     { icon: BookOpen, label: 'My Progress', badge: null },
@@ -70,12 +73,12 @@ export default function Profile() {
         </div>
 
         <div className="flex items-center gap-4">
-          <Avatar className="h-20 w-20 border-4 border-primary-foreground/30">
-            <AvatarImage src={profile?.avatar_url || ''} alt={displayName} />
-            <AvatarFallback className="bg-primary-foreground/20 text-primary-foreground text-xl font-bold">
-              {displayName.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <AvatarUpload
+            currentUrl={currentAvatarUrl}
+            displayName={displayName}
+            onUploadComplete={setAvatarUrl}
+            size="lg"
+          />
           <div>
             <h2 className="text-xl font-bold text-primary-foreground">{displayName}</h2>
             <p className="text-primary-foreground/80 text-sm flex items-center gap-1">

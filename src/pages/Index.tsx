@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Bell, Search, Zap, Trophy, Target, TrendingUp } from 'lucide-react';
+import { Zap, Trophy, Target, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import heroGradient from '@/assets/hero-gradient.jpg';
 
@@ -27,12 +27,14 @@ export default function Index() {
       <header className="sticky top-0 z-40 bg-card/80 backdrop-blur-lg border-b border-border/50">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10 border-2 border-primary/30">
-              <AvatarImage src={profile?.avatar_url || ''} alt={displayName} />
-              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-                {displayName.slice(0, 2).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
+            <Link to="/profile">
+              <Avatar className="h-10 w-10 border-2 border-primary/30">
+                <AvatarImage src={profile?.avatar_url || ''} alt={displayName} />
+                <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                  {displayName.slice(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            </Link>
             <div>
               {profileLoading ? (
                 <>
@@ -46,15 +48,6 @@ export default function Index() {
                 </>
               )}
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="relative">
-              <Bell className="h-5 w-5" />
-              <span className="absolute top-1 right-1 h-2 w-2 bg-destructive rounded-full" />
-            </Button>
-            <Button variant="ghost" size="icon">
-              <Search className="h-5 w-5" />
-            </Button>
           </div>
         </div>
       </header>
@@ -120,25 +113,6 @@ export default function Index() {
             </CardContent>
           </Card>
         ) : null}
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-4 gap-2">
-          {[
-            { icon: '📺', label: 'Live Sessions', to: '/sessions' },
-            { icon: '🎯', label: 'Opportunities', to: '/opportunities' },
-            { icon: '🚀', label: 'Projects', to: '/projects' },
-            { icon: '📊', label: 'Challenges', to: '/challenges' },
-          ].map((action) => (
-            <Link
-              key={action.label}
-              to={action.to}
-              className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-card border border-border/50 hover:border-primary/30 hover:bg-accent/30 transition-colors"
-            >
-              <span className="text-xl">{action.icon}</span>
-              <span className="text-xs text-muted-foreground font-medium">{action.label}</span>
-            </Link>
-          ))}
-        </div>
 
         {/* Feed */}
         <div>
