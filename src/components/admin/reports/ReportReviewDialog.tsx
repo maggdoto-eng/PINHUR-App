@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Loader2, CheckCircle2, XCircle, Download, FileText, Calendar, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { RenderRichContent, ContentItem } from './RichContentInput';
 
 interface Session {
   id: string;
@@ -26,23 +27,23 @@ interface Program {
 
 interface SessionProceeding {
   session_id: string;
-  summary: string | null;
-  key_points: string[];
-  activities: string[];
-  tools_frameworks: string[];
+  summary: ContentItem | string | null;
+  key_points: ContentItem | string[] | null;
+  activities: ContentItem | string[] | null;
+  tools_frameworks: ContentItem | string[] | null;
 }
 
 interface ChallengesLessons {
-  challenges_faced: string | null;
-  lessons_learned: string | null;
-  additional_notes: string | null;
+  challenges_faced: ContentItem | string | null;
+  lessons_learned: ContentItem | string | null;
+  additional_notes: ContentItem | string | null;
 }
 
 interface Recommendations {
-  recommendations_participants: string | null;
-  recommendations_unodc: string | null;
-  workshop_improvements: string | null;
-  continuity_plan: string | null;
+  recommendations_participants: ContentItem | string | null;
+  recommendations_unodc: ContentItem | string | null;
+  workshop_improvements: ContentItem | string | null;
+  continuity_plan: ContentItem | string | null;
   follow_up_actions: string[];
 }
 
@@ -57,6 +58,33 @@ interface ReportReviewDialogProps {
     recommendations_completed: boolean;
   };
 }
+
+// Helper to parse content that might be in old or new format
+const parseStoredContent = (value: unknown): ContentItem | string | null => {
+  if (!value) return null;
+  
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && parsed.type && typeof parsed.value !== 'undefined') {
+        return parsed as ContentItem;
+      }
+    } catch {
+      // Legacy plain string
+      return value;
+    }
+  }
+  
+  // Already an object
+  if (typeof value === 'object' && value !== null) {
+    const obj = value as Record<string, unknown>;
+    if (obj.type && typeof obj.value !== 'undefined') {
+      return obj as unknown as ContentItem;
+    }
+  }
+  
+  return null;
+};
 
 export function ReportReviewDialog({ 
   open, 
@@ -109,10 +137,10 @@ export function ReportReviewDialog({
       proceedingsData?.forEach(p => {
         procMap.set(p.session_id, {
           session_id: p.session_id,
-          summary: p.summary,
-          key_points: (p.key_points as string[]) || [],
-          activities: (p.activities as string[]) || [],
-          tools_frameworks: (p.tools_frameworks as string[]) || [],
+          summary: parseStoredContent(p.summary),
+          key_points: parseStoredContent(p.key_points) as ContentItem | string[] | null,
+          activities: parseStoredContent(p.activities) as ContentItem | string[] | null,
+          tools_frameworks: parseStoredContent(p.tools_frameworks) as ContentItem | string[] | null,
         });
       });
       setProceedings(procMap);
@@ -124,7 +152,15 @@ export function ReportReviewDialog({
         .eq('program_report_id', report.id)
         .maybeSingle();
 
-      setChallenges(challengesData);
+      if (challengesData) {
+        setChallenges({
+          challenges_faced: parseStoredContent(challengesData.challenges_faced),
+          lessons_learned: parseStoredContent(challengesData.lessons_learned),
+          additional_notes: parseStoredContent(challengesData.additional_notes),
+        });
+      } else {
+        setChallenges(null);
+      }
 
       // Fetch recommendations
       const { data: recsData } = await supabase
@@ -135,8 +171,11 @@ export function ReportReviewDialog({
 
       if (recsData) {
         setRecommendations({
-          ...recsData,
-          follow_up_actions: (recsData.follow_up_actions as string[]) || [],
+          recommendations_participants: parseStoredContent(recsData.recommendations_participants),
+          recommendations_unodc: parseStoredContent(recsData.recommendations_unodc),
+          workshop_improvements: parseStoredContent(recsData.workshop_improvements),
+          continuity_plan: parseStoredContent(recsData.continuity_plan),
+          follow_up_actions: Array.isArray(recsData.follow_up_actions) ? recsData.follow_up_actions as string[] : [],
         });
       } else {
         setRecommendations(null);
@@ -189,6 +228,47 @@ export function ReportReviewDialog({
   );
 
   const completedCount = [report.proceedings_completed, report.challenges_completed, report.recommendations_completed].filter(Boolean).length;
+
+  // Helper to render proceedings content
+  const renderProcContent = (value: ContentItem | string[] | string | null, label: string) => {
+    if (!value) return null;
+    
+    // Handle ContentItem
+    if (typeof value === 'object' && !Array.isArray(value) && value.type) {
+      return (
+        <div>
+          <p className="text-sm font-medium text-muted-foreground mb-1">{label}</p>
+          <RenderRichContent content={value as ContentItem} />
+        </div>
+      );
+    }
+    
+    // Handle legacy array format
+    if (Array.isArray(value)) {
+      const filtered = value.filter((v): v is string => typeof v === 'string' && !!v.trim());
+      if (filtered.length === 0) return null;
+      return (
+        <div>
+          <p className="text-sm font-medium text-muted-foreground mb-1">{label}</p>
+          <ul className="list-disc list-inside text-sm space-y-1">
+            {filtered.map((item, i) => <li key={i}>{item}</li>)}
+          </ul>
+        </div>
+      );
+    }
+    
+    // Handle legacy string format
+    if (typeof value === 'string' && value.trim()) {
+      return (
+        <div>
+          <p className="text-sm font-medium text-muted-foreground mb-1">{label}</p>
+          <p className="text-sm whitespace-pre-wrap">{value}</p>
+        </div>
+      );
+    }
+    
+    return null;
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -292,37 +372,12 @@ export function ReportReviewDialog({
                             </div>
                             {proc ? (
                               <div className="pl-4 border-l-2 border-primary/20 space-y-3">
-                                {proc.summary && (
-                                  <div>
-                                    <p className="text-sm font-medium text-muted-foreground">Summary</p>
-                                    <p className="text-sm whitespace-pre-wrap">{proc.summary}</p>
-                                  </div>
-                                )}
-                                {proc.key_points.length > 0 && (
-                                  <div>
-                                    <p className="text-sm font-medium text-muted-foreground">Key Points</p>
-                                    <ul className="list-disc list-inside text-sm space-y-1">
-                                      {proc.key_points.map((p, i) => <li key={i}>{p}</li>)}
-                                    </ul>
-                                  </div>
-                                )}
-                                {proc.activities.length > 0 && (
-                                  <div>
-                                    <p className="text-sm font-medium text-muted-foreground">Activities & Methodology</p>
-                                    <ul className="list-disc list-inside text-sm space-y-1">
-                                      {proc.activities.map((a, i) => <li key={i}>{a}</li>)}
-                                    </ul>
-                                  </div>
-                                )}
-                                {proc.tools_frameworks.length > 0 && (
-                                  <div>
-                                    <p className="text-sm font-medium text-muted-foreground">Tools & Frameworks</p>
-                                    <div className="flex flex-wrap gap-2 mt-1">
-                                      {proc.tools_frameworks.map((t, i) => (
-                                        <Badge key={i} variant="secondary" className="font-normal">{t}</Badge>
-                                      ))}
-                                    </div>
-                                  </div>
+                                {renderProcContent(proc.summary, 'Summary')}
+                                {renderProcContent(proc.key_points, 'Key Points')}
+                                {renderProcContent(proc.activities, 'Activities & Methodology')}
+                                {renderProcContent(proc.tools_frameworks, 'Tools & Frameworks')}
+                                {!proc.summary && !proc.key_points && !proc.activities && !proc.tools_frameworks && (
+                                  <p className="text-sm text-muted-foreground italic">No notes recorded for this session</p>
                                 )}
                               </div>
                             ) : (
@@ -353,20 +408,23 @@ export function ReportReviewDialog({
                         {challenges.challenges_faced && (
                           <div className="p-4 rounded-lg bg-destructive/5 border border-destructive/20">
                             <p className="text-sm font-medium text-destructive mb-2">Challenges Faced</p>
-                            <p className="text-sm whitespace-pre-wrap">{challenges.challenges_faced}</p>
+                            <RenderRichContent content={challenges.challenges_faced} />
                           </div>
                         )}
                         {challenges.lessons_learned && (
                           <div className="p-4 rounded-lg bg-primary/5 border border-primary/20">
                             <p className="text-sm font-medium text-primary mb-2">Lessons Learned</p>
-                            <p className="text-sm whitespace-pre-wrap">{challenges.lessons_learned}</p>
+                            <RenderRichContent content={challenges.lessons_learned} />
                           </div>
                         )}
                         {challenges.additional_notes && (
                           <div className="p-4 rounded-lg bg-muted">
                             <p className="text-sm font-medium text-muted-foreground mb-2">Additional Notes</p>
-                            <p className="text-sm whitespace-pre-wrap">{challenges.additional_notes}</p>
+                            <RenderRichContent content={challenges.additional_notes} />
                           </div>
+                        )}
+                        {!challenges.challenges_faced && !challenges.lessons_learned && !challenges.additional_notes && (
+                          <p className="text-muted-foreground text-center py-4 italic">No data recorded</p>
                         )}
                       </div>
                     ) : (
@@ -392,34 +450,39 @@ export function ReportReviewDialog({
                         {recommendations.recommendations_participants && (
                           <div className="p-4 rounded-lg border">
                             <p className="text-sm font-medium mb-2">Recommendations for Participants/Institutions</p>
-                            <p className="text-sm whitespace-pre-wrap text-muted-foreground">{recommendations.recommendations_participants}</p>
+                            <RenderRichContent content={recommendations.recommendations_participants} />
                           </div>
                         )}
                         {recommendations.recommendations_unodc && (
                           <div className="p-4 rounded-lg border">
                             <p className="text-sm font-medium mb-2">Recommendations for UNODC/Partners</p>
-                            <p className="text-sm whitespace-pre-wrap text-muted-foreground">{recommendations.recommendations_unodc}</p>
+                            <RenderRichContent content={recommendations.recommendations_unodc} />
                           </div>
                         )}
                         {recommendations.workshop_improvements && (
                           <div className="p-4 rounded-lg border">
                             <p className="text-sm font-medium mb-2">Future Workshop Improvements</p>
-                            <p className="text-sm whitespace-pre-wrap text-muted-foreground">{recommendations.workshop_improvements}</p>
+                            <RenderRichContent content={recommendations.workshop_improvements} />
                           </div>
                         )}
                         {recommendations.continuity_plan && (
                           <div className="p-4 rounded-lg border bg-primary/5">
                             <p className="text-sm font-medium mb-2">Continuity Plan</p>
-                            <p className="text-sm whitespace-pre-wrap text-muted-foreground">{recommendations.continuity_plan}</p>
+                            <RenderRichContent content={recommendations.continuity_plan} />
                           </div>
                         )}
-                        {recommendations.follow_up_actions.length > 0 && (
+                        {Array.isArray(recommendations.follow_up_actions) && recommendations.follow_up_actions.length > 0 && (
                           <div className="p-4 rounded-lg border">
                             <p className="text-sm font-medium mb-2">Follow-up Actions</p>
                             <ol className="list-decimal list-inside text-sm text-muted-foreground space-y-1">
                               {recommendations.follow_up_actions.map((a, i) => <li key={i}>{a}</li>)}
                             </ol>
                           </div>
+                        )}
+                        {!recommendations.recommendations_participants && !recommendations.recommendations_unodc && 
+                         !recommendations.workshop_improvements && !recommendations.continuity_plan && 
+                         (!Array.isArray(recommendations.follow_up_actions) || recommendations.follow_up_actions.length === 0) && (
+                          <p className="text-muted-foreground text-center py-4 italic">No data recorded</p>
                         )}
                       </div>
                     ) : (
