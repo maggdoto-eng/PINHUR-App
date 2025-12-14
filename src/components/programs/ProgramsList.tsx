@@ -18,10 +18,15 @@ interface ProgramsListProps {
 
 export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
   const { user } = useAuth();
-  const { programs, loading } = usePrograms();
+  const { programs, loading, refetch: refetchPrograms } = usePrograms(user?.id);
   const { memberships, loading: membershipsLoading, refetch: refetchMemberships } = useUserProgramMemberships(user?.id);
   const [joinCode, setJoinCode] = useState('');
   const [joining, setJoining] = useState(false);
+
+  const refetchAll = () => {
+    refetchPrograms();
+    refetchMemberships();
+  };
 
   const joinedProgramIds = new Set(memberships.map(m => m.program_id));
 
@@ -85,7 +90,7 @@ export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
 
       toast.success(`Successfully joined ${program.name}!`);
       setJoinCode('');
-      refetchMemberships();
+      refetchAll();
       onProgramSelect(program.id);
     } catch (error) {
       console.error('Error joining program:', error);
@@ -109,7 +114,7 @@ export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
       if (error) throw error;
 
       toast.success('Successfully joined the program!');
-      refetchMemberships();
+      refetchAll();
       onProgramSelect(programId);
     } catch (error) {
       console.error('Error joining program:', error);
@@ -118,7 +123,9 @@ export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
   };
 
   // Separate joined and available programs
-  const joinedPrograms = programs.filter(p => joinedProgramIds.has(p.id) && p.visibility === 'public');
+  // Joined programs show regardless of visibility (user has access)
+  // Available programs only show public ones
+  const joinedPrograms = programs.filter(p => joinedProgramIds.has(p.id));
   const availablePrograms = programs.filter(p => !joinedProgramIds.has(p.id) && p.visibility === 'public');
 
   const isLoading = loading || membershipsLoading;

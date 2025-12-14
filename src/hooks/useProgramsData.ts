@@ -1,27 +1,52 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-export function usePrograms() {
+export function usePrograms(userId?: string) {
   const [programs, setPrograms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchPrograms = async () => {
-      const { data, error } = await supabase
-        .from('programs')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-      
-      if (!error && data) {
-        setPrograms(data);
-      }
+  const fetchPrograms = useCallback(async () => {
+    // Fetch all active programs
+    const { data: allPrograms, error } = await supabase
+      .from('programs')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching programs:', error);
       setLoading(false);
-    };
-    fetchPrograms();
-  }, []);
+      return;
+    }
 
-  return { programs, loading };
+    // If user is logged in, also get their memberships to include private programs they've joined
+    if (userId) {
+      const { data: memberships } = await supabase
+        .from('program_cohorts')
+        .select('program_id')
+        .eq('user_id', userId);
+
+      const joinedProgramIds = new Set(memberships?.map(m => m.program_id) || []);
+      
+      // Include programs that are either public OR the user has joined
+      const accessiblePrograms = (allPrograms || []).filter(p => 
+        p.visibility === 'public' || joinedProgramIds.has(p.id)
+      );
+      
+      setPrograms(accessiblePrograms);
+    } else {
+      // Not logged in - only show public programs
+      setPrograms((allPrograms || []).filter(p => p.visibility === 'public'));
+    }
+    
+    setLoading(false);
+  }, [userId]);
+
+  useEffect(() => {
+    fetchPrograms();
+  }, [fetchPrograms]);
+
+  return { programs, loading, refetch: fetchPrograms };
 }
 
 export function useUserProgramMemberships(userId?: string) {
