@@ -13,7 +13,8 @@ import {
   BarChart3,
   Settings,
   LogOut,
-  ChevronDown
+  ChevronDown,
+  FileCheck
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
@@ -39,6 +40,7 @@ import { cn } from '@/lib/utils';
 const mainItems = [
   { title: 'Dashboard', url: '/admin/dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
   { title: 'Programs', url: '/admin/programs', icon: FolderOpen, moduleId: 'programs' },
+  { title: 'Reports', url: '/admin/reports', icon: FileCheck, moduleId: 'programs' },
   { title: 'Users', url: '/admin/users', icon: Users, moduleId: 'users' },
 ];
 
