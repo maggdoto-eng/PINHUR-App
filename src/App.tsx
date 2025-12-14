@@ -31,6 +31,7 @@ import Moderation from "./pages/admin/Moderation";
 import Analytics from "./pages/admin/Analytics";
 import Settings from "./pages/admin/Settings";
 import AdminLogin from "./pages/admin/Login";
+import Reports from "./pages/admin/Reports";
 
 const queryClient = new QueryClient();
 
@@ -69,6 +70,7 @@ function App() {
               <Route path="/admin/moderation" element={<Moderation />} />
               <Route path="/admin/analytics" element={<Analytics />} />
               <Route path="/admin/settings" element={<Settings />} />
+              <Route path="/admin/reports" element={<Reports />} />
               
               {/* Catch-all */}
               <Route path="*" element={<NotFound />} />

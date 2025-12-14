@@ -7,9 +7,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Search, Shield } from 'lucide-react';
+import { Loader2, Search, Shield, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { RoleAssignmentDialog } from '@/components/admin/RoleAssignmentDialog';
+import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import type { AppRole } from '@/hooks/usePermissions';
 
 interface ProfileWithRole {
@@ -31,6 +32,7 @@ export default function UsersPage() {
   const [search, setSearch] = useState('');
   const [selectedUser, setSelectedUser] = useState<ProfileWithRole | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   const fetchUsers = async () => {
     try {
@@ -93,6 +95,10 @@ export default function UsersPage() {
             <h2 className="text-2xl font-bold tracking-tight">Users</h2>
             <p className="text-muted-foreground">Manage registered users and their roles</p>
           </div>
+          <Button onClick={() => setCreateDialogOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Create User
+          </Button>
         </div>
 
         <div className="flex items-center gap-4">
@@ -178,6 +184,12 @@ export default function UsersPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         user={selectedUser}
+        onSuccess={fetchUsers}
+      />
+
+      <CreateUserDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
         onSuccess={fetchUsers}
       />
     </AdminLayout>
