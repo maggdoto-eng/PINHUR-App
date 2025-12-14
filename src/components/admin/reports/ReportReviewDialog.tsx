@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useState, useEffect, useRef } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Download } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface Session {
   id: string;
@@ -54,10 +56,12 @@ export function ReportReviewDialog({
   report 
 }: ReportReviewDialogProps) {
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [proceedings, setProceedings] = useState<Map<string, SessionProceeding>>(new Map());
   const [challenges, setChallenges] = useState<ChallengesLessons | null>(null);
   const [recommendations, setRecommendations] = useState<Recommendations | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -126,6 +130,31 @@ export function ReportReviewDialog({
     }
   };
 
+  const handleExportPDF = async () => {
+    if (!contentRef.current) return;
+    
+    setExporting(true);
+    try {
+      const html2pdf = (await import('html2pdf.js')).default;
+      
+      const opt = {
+        margin: [10, 10, 10, 10] as [number, number, number, number],
+        filename: `${program.name.replace(/[^a-zA-Z0-9]/g, '_')}_Report.pdf`,
+        image: { type: 'jpeg' as const, quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const },
+      };
+
+      await html2pdf().set(opt).from(contentRef.current).save();
+      toast.success('PDF exported successfully');
+    } catch (error) {
+      console.error('Error exporting PDF:', error);
+      toast.error('Failed to export PDF');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const StatusBadge = ({ completed }: { completed: boolean }) => (
     completed ? (
       <Badge className="bg-primary gap-1">
@@ -142,9 +171,13 @@ export function ReportReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
+      <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
+        <DialogHeader className="flex-shrink-0 flex flex-row items-center justify-between">
           <DialogTitle>Report Review - {program.name}</DialogTitle>
+          <Button variant="outline" onClick={handleExportPDF} disabled={exporting || loading}>
+            {exporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+            Export PDF
+          </Button>
         </DialogHeader>
 
         {loading ? (
@@ -152,8 +185,8 @@ export function ReportReviewDialog({
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <ScrollArea className="flex-1 pr-4">
-            <div className="space-y-6 py-4">
+          <ScrollArea className="flex-1 min-h-0 pr-4">
+            <div ref={contentRef} className="space-y-6 py-4">
               {/* Proceedings Notes */}
               <Card>
                 <CardHeader className="pb-3">

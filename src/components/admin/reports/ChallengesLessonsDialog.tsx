@@ -101,8 +101,8 @@ export function ChallengesLessonsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
+      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle>Challenges & Lessons Learned</DialogTitle>
         </DialogHeader>
 
@@ -111,7 +111,7 @@ export function ChallengesLessonsDialog({
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <ScrollArea className="flex-1 pr-4">
+          <ScrollArea className="flex-1 min-h-0 pr-4">
             <div className="space-y-6 py-4">
               <div className="space-y-2">
                 <Label>Challenges Faced</Label>
@@ -149,7 +149,7 @@ export function ChallengesLessonsDialog({
           </ScrollArea>
         )}
 
-        <DialogFooter className="pt-4 border-t">
+        <DialogFooter className="pt-4 border-t flex-shrink-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
