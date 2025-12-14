@@ -110,66 +110,36 @@ export function RoleAssignmentDialog({ open, onOpenChange, user, onSuccess }: Ro
 
     setLoading(true);
     try {
-      // First, delete any existing role for this user
-      await supabase
-        .from('user_roles')
-        .delete()
-        .eq('user_id', user.id);
-
-      // Only insert if role is not participant (participant is the default)
-      if (role !== 'participant') {
-        const { error: insertError } = await supabase
-          .from('user_roles')
-          .insert({ user_id: user.id, role });
-        
-        if (insertError) throw insertError;
+      // Get session for auth header
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('Not authenticated');
       }
 
-      // Handle organizer permissions
-      // First, delete all existing permissions
-      await supabase
-        .from('organizer_permissions')
-        .delete()
-        .eq('user_id', user.id);
+      // Call edge function to manage role
+      const response = await supabase.functions.invoke('manage-user-role', {
+        body: {
+          userId: user.id,
+          role,
+          modules: role === 'organizer' ? selectedModules : [],
+          programIds: role === 'organizer' && selectedModules.includes('programs') ? selectedPrograms : [],
+        },
+      });
 
-      // Delete existing program assignments
-      await supabase
-        .from('program_organizers')
-        .delete()
-        .eq('user_id', user.id);
+      if (response.error) {
+        throw new Error(response.error.message || 'Failed to update role');
+      }
 
-      // If organizer, insert new permissions and program assignments
-      if (role === 'organizer') {
-        if (selectedModules.length > 0) {
-          await supabase
-            .from('organizer_permissions')
-            .insert(
-              selectedModules.map(module => ({
-                user_id: user.id,
-                module,
-              }))
-            );
-        }
-
-        // Insert program assignments if programs module is selected
-        if (selectedModules.includes('programs') && selectedPrograms.length > 0) {
-          await supabase
-            .from('program_organizers')
-            .insert(
-              selectedPrograms.map(programId => ({
-                user_id: user.id,
-                program_id: programId,
-              }))
-            );
-        }
+      if (response.data?.error) {
+        throw new Error(response.data.error);
       }
 
       toast.success('Role updated successfully');
       onSuccess();
       onOpenChange(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating role:', error);
-      toast.error('Failed to update role');
+      toast.error(error?.message || 'Failed to update role');
     } finally {
       setLoading(false);
     }
