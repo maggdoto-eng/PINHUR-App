@@ -258,7 +258,7 @@ function ProgramCard({ program, isJoined, onSelect, getStatusBadge }: ProgramCar
             <span>•</span>
             <span className="flex items-center gap-1">
               <Users className="h-3 w-3" />
-              {program.target_participants} Youth Participants
+              {program.target_participants} {program.theme_text || 'Youth'} Participants
             </span>
           </>
         )}
