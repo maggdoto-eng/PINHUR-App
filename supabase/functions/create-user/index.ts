@@ -73,29 +73,39 @@ Deno.serve(async (req) => {
     // Wait a moment for the trigger to complete
     await new Promise(resolve => setTimeout(resolve, 500))
 
-    // Update the role (trigger creates participant by default)
+    // Set the role - first delete any existing role, then insert if not participant
+    await supabaseAdmin
+      .from('user_roles')
+      .delete()
+      .eq('user_id', newUser.user.id)
+
     if (role !== 'participant') {
-      await supabaseAdmin
+      const { error: roleError } = await supabaseAdmin
         .from('user_roles')
-        .update({ role })
-        .eq('user_id', newUser.user.id)
+        .insert({ user_id: newUser.user.id, role })
+      
+      if (roleError) {
+        console.error('Error setting role:', roleError)
+      }
     }
 
-    // If organizer, assign programs
-    if (role === 'organizer' && programIds && programIds.length > 0) {
-      const programAssignments = programIds.map((programId: string) => ({
-        user_id: newUser.user.id,
-        program_id: programId,
-      }))
+    // If organizer, assign programs and permissions
+    if (role === 'organizer') {
+      if (programIds && programIds.length > 0) {
+        const programAssignments = programIds.map((programId: string) => ({
+          user_id: newUser.user.id,
+          program_id: programId,
+        }))
 
-      await supabaseAdmin
-        .from('program_organizers')
-        .insert(programAssignments)
+        await supabaseAdmin
+          .from('program_organizers')
+          .insert(programAssignments)
 
-      // Also add the programs module permission
-      await supabaseAdmin
-        .from('organizer_permissions')
-        .insert({ user_id: newUser.user.id, module: 'programs' })
+        // Also add the programs module permission
+        await supabaseAdmin
+          .from('organizer_permissions')
+          .insert({ user_id: newUser.user.id, module: 'programs' })
+      }
     }
 
     return new Response(
