@@ -1037,13 +1037,17 @@ export type Database = {
           is_active: boolean | null
           join_code: string | null
           location: string | null
+          logo_url: string | null
           name: string
           number_of_days: number | null
           partners: string[] | null
+          primary_color: string | null
           qr_code_url: string | null
+          secondary_color: string | null
           start_date: string | null
           status: string | null
           target_participants: number | null
+          theme_text: string | null
           updated_at: string | null
           visibility: string | null
         }
@@ -1059,13 +1063,17 @@ export type Database = {
           is_active?: boolean | null
           join_code?: string | null
           location?: string | null
+          logo_url?: string | null
           name: string
           number_of_days?: number | null
           partners?: string[] | null
+          primary_color?: string | null
           qr_code_url?: string | null
+          secondary_color?: string | null
           start_date?: string | null
           status?: string | null
           target_participants?: number | null
+          theme_text?: string | null
           updated_at?: string | null
           visibility?: string | null
         }
@@ -1081,13 +1089,17 @@ export type Database = {
           is_active?: boolean | null
           join_code?: string | null
           location?: string | null
+          logo_url?: string | null
           name?: string
           number_of_days?: number | null
           partners?: string[] | null
+          primary_color?: string | null
           qr_code_url?: string | null
+          secondary_color?: string | null
           start_date?: string | null
           status?: string | null
           target_participants?: number | null
+          theme_text?: string | null
           updated_at?: string | null
           visibility?: string | null
         }

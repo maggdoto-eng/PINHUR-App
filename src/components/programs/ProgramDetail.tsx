@@ -87,15 +87,22 @@ export function ProgramDetail({ programId, onBack, onSessionSelect }: ProgramDet
       </header>
 
       {/* Program Hero */}
-      <div className="bg-primary p-4 text-primary-foreground">
+      <div 
+        className="p-4 text-primary-foreground"
+        style={{ backgroundColor: program.primary_color || 'hsl(var(--primary))' }}
+      >
         <div className="flex items-start gap-4">
-          <div className="h-16 w-16 rounded-xl bg-primary-foreground/20 flex items-center justify-center flex-shrink-0">
-            <BookOpen className="h-8 w-8" />
+          <div className="h-16 w-16 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
+            {program.logo_url ? (
+              <img src={program.logo_url} alt={program.name} className="h-full w-full object-contain" />
+            ) : (
+              <BookOpen className="h-8 w-8" />
+            )}
           </div>
           <div className="flex-1 min-w-0 space-y-1">
             <h2 className="font-bold text-lg leading-tight">{program.name}</h2>
             <p className="text-sm opacity-90">
-              {program.number_of_days} days • {program.target_participants} youth
+              {program.number_of_days} days • {program.target_participants} {program.theme_text || 'youth'}
             </p>
           </div>
         </div>
@@ -113,12 +120,15 @@ export function ProgramDetail({ programId, onBack, onSessionSelect }: ProgramDet
           >
             Schedule
           </TabsTrigger>
-          <TabsTrigger 
-            value="resources"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
-          >
-            Resources
-          </TabsTrigger>
+          {/* Only show Resources tab if there are resources */}
+          {!resourcesLoading && resources.length > 0 && (
+            <TabsTrigger 
+              value="resources"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
+            >
+              Resources
+            </TabsTrigger>
+          )}
           <TabsTrigger 
             value="speakers"
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"

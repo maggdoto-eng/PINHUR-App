@@ -15,6 +15,8 @@ import { SpeakersManager } from './SpeakersManager';
 import { ResourcesManager } from './ResourcesManager';
 import { AttendanceView } from './AttendanceView';
 import { SessionSurveysManager } from './SessionSurveysManager';
+import { ImageUpload } from './ImageUpload';
+import { differenceInDays, parseISO } from 'date-fns';
 
 interface ProgramEditorProps {
   programId: string | null;
@@ -33,6 +35,10 @@ interface ProgramFormData {
   visibility: string;
   status: string;
   join_code: string;
+  logo_url: string;
+  primary_color: string;
+  secondary_color: string;
+  theme_text: string;
 }
 
 const generateJoinCode = () => {
@@ -42,6 +48,17 @@ const generateJoinCode = () => {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return code;
+};
+
+const calculateDays = (startDate: string, endDate: string): number => {
+  if (!startDate || !endDate) return 0;
+  try {
+    const start = parseISO(startDate);
+    const end = parseISO(endDate);
+    return Math.max(1, differenceInDays(end, start) + 1);
+  } catch {
+    return 0;
+  }
 };
 
 export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
@@ -60,6 +77,10 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
     visibility: 'public',
     status: 'planned',
     join_code: generateJoinCode(),
+    logo_url: '',
+    primary_color: '#10b981',
+    secondary_color: '#059669',
+    theme_text: '',
   });
   const { toast } = useToast();
 
@@ -91,6 +112,10 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
         visibility: data.visibility || 'public',
         status: data.status || 'planned',
         join_code: data.join_code || generateJoinCode(),
+        logo_url: data.logo_url || '',
+        primary_color: data.primary_color || '#10b981',
+        secondary_color: data.secondary_color || '#059669',
+        theme_text: data.theme_text || '',
       });
     } catch (error) {
       console.error('Error fetching program:', error);
@@ -108,6 +133,9 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
 
     setSaving(true);
     try {
+      // Auto-calculate number of days
+      const calculatedDays = calculateDays(formData.start_date, formData.end_date);
+      
       const programData = {
         name: formData.name.trim(),
         display_title: formData.display_title.trim() || null,
@@ -115,11 +143,15 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
         location: formData.location.trim() || null,
         start_date: formData.start_date || null,
         end_date: formData.end_date || null,
-        number_of_days: formData.number_of_days ? parseInt(formData.number_of_days) : null,
+        number_of_days: calculatedDays || (formData.number_of_days ? parseInt(formData.number_of_days) : null),
         target_participants: formData.target_participants ? parseInt(formData.target_participants) : null,
         visibility: formData.visibility,
         status: formData.status,
         join_code: formData.join_code,
+        logo_url: formData.logo_url || null,
+        primary_color: formData.primary_color || '#10b981',
+        secondary_color: formData.secondary_color || '#059669',
+        theme_text: formData.theme_text.trim() || null,
       };
 
       if (currentProgramId) {
@@ -211,6 +243,15 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
+                  <Label>Program Logo</Label>
+                  <ImageUpload
+                    currentUrl={formData.logo_url}
+                    onUpload={(url) => setFormData({ ...formData, logo_url: url })}
+                    folder={`programs/${currentProgramId || 'new'}/logo`}
+                    variant="logo"
+                  />
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="name">Program Name *</Label>
                   <Input
                     id="name"
@@ -227,6 +268,16 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
                     onChange={(e) => setFormData({ ...formData, display_title: e.target.value })}
                     placeholder="e.g., ACIP - Aror University"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="theme_text">Theme/Category (optional)</Label>
+                  <Input
+                    id="theme_text"
+                    value={formData.theme_text}
+                    onChange={(e) => setFormData({ ...formData, theme_text: e.target.value })}
+                    placeholder="e.g., Leadership, Innovation, Youth Empowerment"
+                  />
+                  <p className="text-xs text-muted-foreground">This text will appear in place of "Youth" on the program card</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="description">Description</Label>
@@ -283,10 +334,16 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
                       id="number_of_days"
                       type="number"
                       min="1"
-                      value={formData.number_of_days}
+                      value={formData.start_date && formData.end_date 
+                        ? calculateDays(formData.start_date, formData.end_date).toString() 
+                        : formData.number_of_days}
+                      disabled={!!(formData.start_date && formData.end_date)}
                       onChange={(e) => setFormData({ ...formData, number_of_days: e.target.value })}
-                      placeholder="e.g., 10"
+                      placeholder="Auto-calculated"
                     />
+                    {formData.start_date && formData.end_date && (
+                      <p className="text-xs text-muted-foreground">Auto-calculated from dates</p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="target_participants">Target Participants</Label>
@@ -300,6 +357,51 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
                     />
                   </div>
                 </div>
+
+                {/* Branding Colors */}
+                <div className="space-y-2">
+                  <Label>Branding Colors</Label>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <Label htmlFor="primary_color" className="text-xs text-muted-foreground">Primary Color</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="primary_color"
+                          type="color"
+                          value={formData.primary_color}
+                          onChange={(e) => setFormData({ ...formData, primary_color: e.target.value })}
+                          className="w-12 h-10 p-1 cursor-pointer"
+                        />
+                        <Input
+                          value={formData.primary_color}
+                          onChange={(e) => setFormData({ ...formData, primary_color: e.target.value })}
+                          placeholder="#10b981"
+                          className="flex-1"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="secondary_color" className="text-xs text-muted-foreground">Secondary Color</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="secondary_color"
+                          type="color"
+                          value={formData.secondary_color}
+                          onChange={(e) => setFormData({ ...formData, secondary_color: e.target.value })}
+                          className="w-12 h-10 p-1 cursor-pointer"
+                        />
+                        <Input
+                          value={formData.secondary_color}
+                          onChange={(e) => setFormData({ ...formData, secondary_color: e.target.value })}
+                          placeholder="#059669"
+                          className="flex-1"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">These colors will be used for program branding in the app and charts</p>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="visibility">Visibility</Label>
