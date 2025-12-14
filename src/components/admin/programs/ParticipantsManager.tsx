@@ -38,29 +38,38 @@ export function ParticipantsManager({ programId }: ParticipantsManagerProps) {
 
   const fetchParticipants = async () => {
     try {
-      const { data, error } = await supabase
+      // First get cohorts
+      const { data: cohortsData, error: cohortsError } = await supabase
         .from('program_cohorts')
-        .select(`
-          id,
-          user_id,
-          program_id,
-          joined_at,
-          status,
-          profile:profiles!program_cohorts_user_id_fkey (
-            id,
-            first_name,
-            last_name,
-            avatar_url,
-            designation,
-            organization,
-            email
-          )
-        `)
+        .select('id, user_id, program_id, joined_at, status')
         .eq('program_id', programId)
         .order('joined_at', { ascending: false });
 
-      if (error) throw error;
-      setParticipants((data as any[]) || []);
+      if (cohortsError) throw cohortsError;
+
+      if (!cohortsData || cohortsData.length === 0) {
+        setParticipants([]);
+        setLoading(false);
+        return;
+      }
+
+      // Get profiles for these users
+      const userIds = cohortsData.map(c => c.user_id);
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, avatar_url, designation, organization, email')
+        .in('id', userIds);
+
+      if (profilesError) throw profilesError;
+
+      // Merge data
+      const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+      const merged = cohortsData.map(cohort => ({
+        ...cohort,
+        profile: profilesMap.get(cohort.user_id) || null,
+      }));
+
+      setParticipants(merged);
     } catch (error) {
       console.error('Error fetching participants:', error);
       toast({ title: 'Error', description: 'Failed to load participants', variant: 'destructive' });

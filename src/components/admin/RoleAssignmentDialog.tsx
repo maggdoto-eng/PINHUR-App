@@ -110,22 +110,19 @@ export function RoleAssignmentDialog({ open, onOpenChange, user, onSuccess }: Ro
 
     setLoading(true);
     try {
-      // Update or insert role
-      const { data: existingRole } = await supabase
+      // First, delete any existing role for this user
+      await supabase
         .from('user_roles')
-        .select('id')
-        .eq('user_id', user.id)
-        .maybeSingle();
+        .delete()
+        .eq('user_id', user.id);
 
-      if (existingRole) {
-        await supabase
-          .from('user_roles')
-          .update({ role })
-          .eq('user_id', user.id);
-      } else {
-        await supabase
+      // Only insert if role is not participant (participant is the default)
+      if (role !== 'participant') {
+        const { error: insertError } = await supabase
           .from('user_roles')
           .insert({ user_id: user.id, role });
+        
+        if (insertError) throw insertError;
       }
 
       // Handle organizer permissions
@@ -184,8 +181,8 @@ export function RoleAssignmentDialog({ open, onOpenChange, user, onSuccess }: Ro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
+      <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle>Assign Role</DialogTitle>
         </DialogHeader>
 
@@ -194,7 +191,7 @@ export function RoleAssignmentDialog({ open, onOpenChange, user, onSuccess }: Ro
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <ScrollArea className="flex-1 pr-4">
+          <ScrollArea className="flex-1 min-h-0 pr-4">
             <div className="space-y-6 py-4">
               <div>
                 <p className="text-sm text-muted-foreground mb-4">
@@ -300,7 +297,7 @@ export function RoleAssignmentDialog({ open, onOpenChange, user, onSuccess }: Ro
           </ScrollArea>
         )}
 
-        <DialogFooter className="pt-4 border-t">
+        <DialogFooter className="pt-4 border-t flex-shrink-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
