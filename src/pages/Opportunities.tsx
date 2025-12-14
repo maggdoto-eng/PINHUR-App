@@ -32,7 +32,7 @@ export default function Opportunities() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-card/80 backdrop-blur-lg border-b border-border/50">
         <div className="px-4 py-4">
-          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2 bg-clip-text text-transparent bg-gradient-to-r from-primary to-chart-4">
             <Briefcase className="h-5 w-5 text-primary" />
             Opportunities
           </h1>
@@ -61,7 +61,10 @@ export default function Opportunities() {
         </div>
       </header>
 
-      <div className="px-4 py-4 space-y-6">
+      <div className="px-4 py-4 space-y-6 motion-fadein">
+        <div className="flex justify-end -mt-2 mb-2">
+          <button onClick={() => window.location.reload()} className="text-xs text-muted-foreground underline">Refresh</button>
+        </div>
         {loading ? (
           <div className="space-y-4">
             {Array.from({ length: 3 }).map((_, i) => (

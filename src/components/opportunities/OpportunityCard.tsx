@@ -24,7 +24,7 @@ export function OpportunityCard({ opportunity }: OpportunityCardProps) {
 
   return (
     <Card className={cn(
-      "overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-all",
+      "overflow-hidden border-border/50 shadow-sm motion-card",
       opportunity.is_featured && "ring-2 ring-primary/20"
     )}>
       <CardContent className="p-4">
@@ -73,7 +73,7 @@ export function OpportunityCard({ opportunity }: OpportunityCardProps) {
 
         {opportunity.apply_link && (
           <Button className="w-full gap-2" size="sm" asChild>
-            <a href={opportunity.apply_link} target="_blank" rel="noopener noreferrer">
+            <a href={opportunity.apply_link} target="_blank" rel="noopener noreferrer" onClick={async () => { (await import('@/lib/haptics')).hapticSelection(); }}>
               Apply Now
               <ExternalLink className="h-4 w-4" />
             </a>

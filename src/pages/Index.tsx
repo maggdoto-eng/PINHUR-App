@@ -52,7 +52,7 @@ export default function Index() {
         </div>
       </header>
 
-      <div className="px-4 py-4 space-y-5">
+      <div className="px-4 py-4 space-y-5 motion-fadein">
         {/* Hero Stats Card */}
         <Card className="overflow-hidden border-0 shadow-lg">
           <div 
@@ -62,7 +62,7 @@ export default function Index() {
             <div className="absolute inset-0 bg-gradient-to-r from-primary/80 to-primary/40" />
             <div className="relative z-10 flex items-center justify-between h-full px-4 py-4">
               <div>
-                <h2 className="text-xl font-bold text-primary-foreground mb-1">Your Impact</h2>
+                <h2 className="text-xl font-bold text-primary-foreground mb-1 drop-shadow">Your Impact</h2>
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-1.5">
                     <Zap className="h-4 w-4 text-primary-foreground" />

@@ -32,7 +32,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const StatusIcon = status.icon;
 
   return (
-    <Card className="overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-all">
+    <Card className="overflow-hidden border-border/50 shadow-sm motion-card">
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className={cn("p-2 rounded-lg", category.color)}>

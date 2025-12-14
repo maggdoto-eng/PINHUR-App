@@ -21,7 +21,7 @@ export default function Projects() {
       <header className="sticky top-0 z-40 bg-card/80 backdrop-blur-lg border-b border-border/50">
         <div className="px-4 py-4 flex items-start justify-between">
           <div>
-            <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <h1 className="text-xl font-bold flex items-center gap-2 bg-clip-text text-transparent bg-gradient-to-r from-chart-1 to-primary">
               <FolderKanban className="h-5 w-5 text-primary" />
               Projects
             </h1>
@@ -34,7 +34,10 @@ export default function Projects() {
         </div>
       </header>
 
-      <div className="px-4 py-4">
+      <div className="px-4 py-4 motion-fadein">
+        <div className="flex justify-end -mt-2 mb-2">
+          <button onClick={() => window.location.reload()} className="text-xs text-muted-foreground underline">Refresh</button>
+        </div>
         <Tabs defaultValue="all" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="all" className="gap-2">

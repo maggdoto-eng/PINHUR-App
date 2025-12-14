@@ -19,6 +19,10 @@ interface ProgramDetailProps {
 
 export function ProgramDetail({ programId, onBack, onSessionSelect }: ProgramDetailProps) {
   const { program, loading: programLoading } = useProgramDetail(programId);
+  const [prefetched, setPrefetched] = useState(false);
+  useEffect(() => {
+    if (!prefetched) setTimeout(() => setPrefetched(true), 150);
+  }, [prefetched]);
   const { days, loading: daysLoading } = useProgramDays(programId);
   const { sessions, loading: sessionsLoading } = useProgramSessions(programId);
   const { speakers, loading: speakersLoading } = useProgramSpeakers(programId);

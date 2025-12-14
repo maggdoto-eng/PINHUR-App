@@ -9,6 +9,8 @@ import { Link } from 'react-router-dom';
 const mainNavItems = [
   { to: '/', icon: Home, label: 'Home' },
   { to: '/programs', icon: Calendar, label: 'Programs' },
+  { to: '/opportunities', icon: Briefcase, label: 'Opportunities' },
+  { to: '/projects', icon: FolderKanban, label: 'Projects' },
   { to: '/profile', icon: User, label: 'Profile' },
 ];
 
@@ -24,54 +26,32 @@ export function BottomNav() {
   const isParticipant = role === 'participant' || role === null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border safe-area-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 border-t border-border backdrop-blur supports-[backdrop-filter]:bg-card/80 safe-area-bottom shadow-lg">
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-2">
         {mainNavItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
-            className="flex flex-col items-center justify-center flex-1 py-2 text-muted-foreground transition-colors"
+            className="group flex flex-col items-center justify-center flex-1 py-2 text-muted-foreground transition-colors"
             activeClassName="text-primary"
             end={item.to === '/'}
+            onClick={async () => {
+              try {
+                const mod = await import('@capacitor/haptics');
+                // @ts-ignore
+                await mod.Haptics.impact({ style: 'light' });
+              } catch {}
+            }}
           >
             {({ isActive }: { isActive: boolean }) => (
               <>
-                <item.icon className={cn("h-5 w-5 mb-1", isActive && "text-primary")} />
-                <span className={cn("text-xs font-medium", isActive && "text-primary")}>{item.label}</span>
+                <item.icon className={cn("h-6 w-6 mb-0.5 transition-transform duration-150", isActive ? "text-primary" : "group-active:scale-95")}/>
+                <span className={cn("text-[13px] font-medium", isActive && "text-primary")}>{item.label}</span>
+                <div className={cn("mt-1 h-0.5 w-6 rounded-full transition-colors", isActive ? "bg-primary" : "bg-transparent")} />
               </>
             )}
           </NavLink>
         ))}
-        
-        {/* Upcoming Popover */}
-        <Popover open={upcomingOpen} onOpenChange={setUpcomingOpen}>
-          <PopoverTrigger asChild>
-            <button 
-              className="flex flex-col items-center justify-center flex-1 py-2 text-muted-foreground/50 transition-colors"
-              disabled={isParticipant}
-            >
-              <ChevronUp className="h-5 w-5 mb-1" />
-              <span className="text-xs font-medium">Upcoming</span>
-            </button>
-          </PopoverTrigger>
-          {!isParticipant && (
-            <PopoverContent className="w-48 p-2" align="center" side="top">
-              <div className="space-y-1">
-                {upcomingItems.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setUpcomingOpen(false)}
-                    className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-accent transition-colors text-muted-foreground/60"
-                  >
-                    <item.icon className="h-4 w-4" />
-                    <span className="text-sm">{item.label}</span>
-                  </Link>
-                ))}
-              </div>
-            </PopoverContent>
-          )}
-        </Popover>
       </div>
     </nav>
   );

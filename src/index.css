@@ -10,7 +10,7 @@ All colors MUST be HSL.
 */
 
 @layer base {
-  :root {
+ :root {
     --background: 0 0% 96%;
     --foreground: 0 0% 9%;
 
@@ -94,9 +94,12 @@ All colors MUST be HSL.
     --tracking-normal: 0em;
 
     --spacing: 0.25rem;
-  }
+    /* Motion utilities */
+   --motion-duration: 150ms;
+   --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+ }
 
-  .dark {
+ .dark {
     --background: 0 0% 9%;
     --foreground: 0 0% 98%;
 
@@ -155,6 +158,21 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground text-[15px];
   }
 }
+
+/* Gradient utility classes */
+.grad-primary { @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-chart-4; }
+.grad-accent { @apply bg-clip-text text-transparent bg-gradient-to-r from-chart-1 to-primary; }
+
+/* Motion classes */
+.motion-card { transition: transform var(--motion-duration) var(--motion-ease), box-shadow var(--motion-duration) var(--motion-ease); }
+.motion-card:hover { transform: translateY(-2px); }
+.motion-press:active { transform: scale(0.98); }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.motion-fadein { animation: fadeIn 200ms var(--motion-ease); }

@@ -63,6 +63,7 @@ export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
 
       if (findError || !program) {
         toast.error('Invalid program code');
+        (await import('@/lib/haptics')).hapticNotification('error');
         return;
       }
 
@@ -76,6 +77,7 @@ export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
 
       if (existing) {
         toast.info('You have already joined this program');
+        (await import('@/lib/haptics')).hapticSelection();
         setJoinCode('');
         onProgramSelect(program.id);
         return;
@@ -89,6 +91,7 @@ export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
       if (joinError) throw joinError;
 
       toast.success(`Successfully joined ${program.name}!`);
+      (await import('@/lib/haptics')).hapticNotification('success');
       setJoinCode('');
       refetchAll();
       onProgramSelect(program.id);
@@ -114,6 +117,7 @@ export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
       if (error) throw error;
 
       toast.success('Successfully joined the program!');
+      (await import('@/lib/haptics')).hapticNotification('success');
       refetchAll();
       onProgramSelect(programId);
     } catch (error) {
@@ -135,7 +139,7 @@ export function ProgramsList({ onProgramSelect }: ProgramsListProps) {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-card/80 backdrop-blur-lg border-b border-border/50">
         <div className="px-4 py-4">
-          <h1 className="text-xl font-bold text-foreground">Join a Program</h1>
+          <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-chart-4">Join a Program</h1>
         </div>
       </header>
 
@@ -242,7 +246,7 @@ function ProgramCard({ program, isJoined, onSelect, getStatusBadge }: ProgramCar
   return (
     <Card 
       className={cn(
-        "p-4 space-y-3 transition-opacity",
+        "p-4 space-y-3 transition-opacity motion-card",
         !isClickable && !isJoined && "opacity-70"
       )}
     >
@@ -278,7 +282,7 @@ function ProgramCard({ program, isJoined, onSelect, getStatusBadge }: ProgramCar
       )}
 
       {isJoined ? (
-        <Button className="w-full" onClick={onSelect}>
+        <Button className="w-full" onClick={async () => { (await import('@/lib/haptics')).hapticSelection(); onSelect(); }}>
           Resume Program
         </Button>
       ) : isComingSoon ? (
@@ -286,7 +290,7 @@ function ProgramCard({ program, isJoined, onSelect, getStatusBadge }: ProgramCar
           Coming Soon
         </Button>
       ) : (
-        <Button className="w-full" onClick={onSelect}>
+        <Button className="w-full" onClick={async () => { (await import('@/lib/haptics')).hapticMedium(); onSelect(); }}>
           Join Program
         </Button>
       )}

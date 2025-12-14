@@ -27,7 +27,7 @@ export function ChallengeCard({ challenge }: ChallengeCardProps) {
   const progress = Math.min((participantsCount / 150) * 100, 100);
 
   return (
-    <Card className="overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-all relative">
+    <Card className="overflow-hidden border-border/50 shadow-sm motion-card relative">
       <div className={cn("absolute inset-0 bg-gradient-to-br opacity-50", config.gradient)} />
       
       <CardContent className="p-4 relative">
@@ -70,7 +70,7 @@ export function ChallengeCard({ challenge }: ChallengeCardProps) {
           <Progress value={progress} className="h-2" />
         </div>
 
-        <Button className="w-full gap-2" size="sm">
+        <Button className="w-full gap-2" size="sm" onClick={async () => { (await import('@/lib/haptics')).hapticMedium(); }}>
           <Trophy className="h-4 w-4" />
           Accept Challenge
         </Button>

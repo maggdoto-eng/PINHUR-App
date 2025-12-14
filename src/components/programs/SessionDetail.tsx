@@ -21,6 +21,10 @@ interface SessionDetailProps {
 export function SessionDetail({ sessionId, programId, onBack }: SessionDetailProps) {
   const { user } = useAuth();
   const { session, program, day, loading } = useSessionDetail(sessionId, programId);
+  const [prefetched, setPrefetched] = useState(false);
+  useEffect(() => {
+    if (!prefetched) setTimeout(() => setPrefetched(true), 150);
+  }, [prefetched]);
   const { resources, loading: resourcesLoading } = useSessionResources(sessionId);
   
   const [reflection, setReflection] = useState('');

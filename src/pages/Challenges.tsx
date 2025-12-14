@@ -38,7 +38,7 @@ export default function Challenges() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-card/80 backdrop-blur-lg border-b border-border/50">
         <div className="px-4 py-4">
-          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <h1 className="text-xl font-bold flex items-center gap-2 bg-clip-text text-transparent bg-gradient-to-r from-primary to-chart-4">
             <Trophy className="h-5 w-5 text-primary" />
             Challenges
           </h1>
@@ -46,7 +46,7 @@ export default function Challenges() {
         </div>
       </header>
 
-      <div className="px-4 py-4 space-y-5">
+      <div className="px-4 py-4 space-y-5 motion-fadein">
         {/* Weekly Progress Card */}
         <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-card overflow-hidden">
           <CardContent className="p-4">
