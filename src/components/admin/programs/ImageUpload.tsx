@@ -44,6 +44,14 @@ export function ImageUpload({
 
     setUploading(true);
     try {
+      // Check if user session is valid before uploading
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast({ title: 'Error', description: 'Please log in again to upload images', variant: 'destructive' });
+        setUploading(false);
+        return;
+      }
+
       const fileExt = file.name.split('.').pop();
       const fileName = `${folder}/${Date.now()}.${fileExt}`;
 
@@ -51,7 +59,18 @@ export function ImageUpload({
         .from('program-assets')
         .upload(fileName, file, { upsert: true });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        if (uploadError.message?.includes('row-level security') || uploadError.message?.includes('policy')) {
+          toast({ 
+            title: 'Permission Denied', 
+            description: 'You do not have permission to upload files. Please contact an administrator.', 
+            variant: 'destructive' 
+          });
+        } else {
+          toast({ title: 'Upload Error', description: uploadError.message, variant: 'destructive' });
+        }
+        return;
+      }
 
       const { data: { publicUrl } } = supabase.storage
         .from('program-assets')
