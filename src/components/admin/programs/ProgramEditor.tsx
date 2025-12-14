@@ -16,6 +16,8 @@ import { ResourcesManager } from './ResourcesManager';
 import { AttendanceView } from './AttendanceView';
 import { SessionSurveysManager } from './SessionSurveysManager';
 import { ImageUpload } from './ImageUpload';
+import { PartnersManager } from './PartnersManager';
+import { ParticipantsManager } from './ParticipantsManager';
 import { differenceInDays, parseISO } from 'date-fns';
 
 interface ProgramEditorProps {
@@ -219,13 +221,15 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
       </div>
 
       <Tabs defaultValue="details" className="space-y-4">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="details">Details</TabsTrigger>
           {currentProgramId && (
             <>
               <TabsTrigger value="days">Days & Schedule</TabsTrigger>
               <TabsTrigger value="sessions">Sessions</TabsTrigger>
               <TabsTrigger value="speakers">Speakers</TabsTrigger>
+              <TabsTrigger value="partners">Donors/Partners</TabsTrigger>
+              <TabsTrigger value="participants">Participants</TabsTrigger>
               <TabsTrigger value="resources">Resources</TabsTrigger>
               <TabsTrigger value="surveys">Surveys</TabsTrigger>
               <TabsTrigger value="attendance">Attendance</TabsTrigger>
@@ -484,6 +488,20 @@ export function ProgramEditor({ programId, onBack }: ProgramEditorProps) {
         {currentProgramId && (
           <TabsContent value="speakers">
             <SpeakersManager programId={currentProgramId} />
+          </TabsContent>
+        )}
+
+        {/* Donors/Partners Tab */}
+        {currentProgramId && (
+          <TabsContent value="partners">
+            <PartnersManager programId={currentProgramId} />
+          </TabsContent>
+        )}
+
+        {/* Participants Tab */}
+        {currentProgramId && (
+          <TabsContent value="participants">
+            <ParticipantsManager programId={currentProgramId} />
           </TabsContent>
         )}
 
